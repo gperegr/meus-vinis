@@ -230,6 +230,7 @@
   .cf-item .vinyl.small { width: 60%; top: 20%; left: 20%; }
   .cf-item.on .vinyl { left: calc(17.8% + var(--i) * 8.9%); transition: left .6s cubic-bezier(.2,.8,.2,1) .35s; }
   .cf-item.on .vinyl.small { left: calc(36% + var(--i) * 8.9%); }
+  .cf-stage.instant .cf-item, .cf-stage.instant .vinyl { transition: none !important; }
 
   .slider { -webkit-appearance: none; appearance: none; display: block; width: 220px; max-width: 70%; height: 16px; margin: 4px auto 0; background: transparent; }
   .slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--line) var(--p, 0%)); }
@@ -783,9 +784,12 @@
   function renderCF(list) {
     current = Math.max(0, Math.min(list.length - 1, current));
     $cfStage.innerHTML = list.map((it, i) => `
-      <div class="cf-item" data-i="${i}">${discsHTML(it, 2)}${sleeveHTML(it)}</div>`).join('');
+      <div class="cf-item${i === current ? ' on' : ''}" data-i="${i}">${discsHTML(it, 2)}${sleeveHTML(it)}</div>`).join('');
     $cfSlider.max = list.length - 1;
+    // Redesenho sem animação: cada capa e disco já nasce no lugar
+    $cfStage.classList.add('instant');
     layoutCF();
+    requestAnimationFrame(() => requestAnimationFrame(() => $cfStage.classList.remove('instant')));
   }
 
   function layoutCF() {
@@ -809,12 +813,7 @@
     $cfInfo.innerHTML = `
       <h2>${esc(it.title)}</h2>
       <div class="a">${esc(it.artist)}</div>
-      <div class="m">${esc(fullMeta(it))}</div>
-      <div class="pills">
-        <a class="pill" href="${spotifyUrl(it)}" target="_blank" rel="noopener">Spotify</a>
-        ${extraLabel(it) ? `<button class="pill" data-open="${esc(it.id)}">${extraLabel(it)}</button>` : ''}
-        <button class="pill danger" data-remove="${esc(it.id)}">Remover</button>
-      </div>`;
+      <div class="m">${esc(fullMeta(it))}</div>`;
   }
 
   // Rótulo do botão do Cover Flow conforme o que o disco tem
