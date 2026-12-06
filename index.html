@@ -25,6 +25,7 @@
   [hidden] { display: none !important; }
   html, body { background: var(--bg); color: var(--text); }
   body {
+    min-height: 100vh;
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
@@ -35,7 +36,7 @@
   body.lock { overflow: hidden; }
   button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
   a { color: inherit; text-decoration: none; }
-  img { -webkit-user-drag: none; user-select: none; }
+  img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
 
   #app { padding: calc(var(--sat) + 6px) 20px calc(var(--sab) + 24px); max-width: 920px; margin: 0 auto; }
 
@@ -52,14 +53,14 @@
     padding: 0 14px; height: 46px; border-radius: 12px;
     background: var(--surface); border: 1px solid var(--line);
   }
-  .search svg { flex-shrink: 0; }
+  .search svg { flex-shrink: 0; color: var(--muted); }
   .search input, .filter input {
     flex: 1; min-width: 0; border: none; outline: none; background: transparent;
     color: var(--text); font: inherit; font-size: 16px; -webkit-appearance: none; appearance: none;
   }
   .search input::placeholder, .filter input::placeholder { color: var(--muted); }
   input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; }
-  .clear { width: 22px; height: 22px; border-radius: 50%; background: var(--line); color: var(--muted); font-size: 14px; line-height: 22px; text-align: center; }
+  .clear { width: 22px; height: 22px; border-radius: 50%; background: var(--line); color: var(--muted); font-size: 14px; line-height: 22px; text-align: center; flex-shrink: 0; }
   .filter { margin-top: 6px; border-bottom: 1px solid var(--line); }
   .filter input { width: 100%; padding: 12px 2px 10px; }
 
@@ -69,7 +70,8 @@
   .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--line); }
   .chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .res-status { font-size: 12px; color: var(--muted); text-align: right; }
-  .res { display: flex; gap: 12px; align-items: center; width: 100%; padding: 10px 12px; border-top: 1px solid var(--line); text-align: left; }
+  .grp { border-top: 1px solid var(--line); }
+  .res { display: flex; gap: 12px; align-items: center; width: 100%; padding: 10px 12px; text-align: left; }
   .res:active { background: var(--bg); }
   .res .th { width: 52px; height: 52px; border-radius: 6px; flex-shrink: 0; background: var(--line); overflow: hidden; }
   .res .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -77,7 +79,19 @@
   .res .tx { flex: 1; min-width: 0; }
   .rt { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ra, .rm { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .res .add { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+  .res .add, .res .chev { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+  .res .chev { border: none; color: var(--muted); font-size: 15px; transition: transform .25s; }
+  .grp.open .chev { transform: rotate(90deg); }
+  .eds { background: var(--bg); }
+  .ed { display: flex; gap: 10px; align-items: center; width: 100%; padding: 9px 12px 9px 22px; text-align: left; border-top: 1px solid var(--line); }
+  .ed:active { background: var(--surface); }
+  .ed .th { width: 36px; height: 36px; border-radius: 4px; flex-shrink: 0; background: var(--line); overflow: hidden; }
+  .ed .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ed .th img.broken { display: none; }
+  .ed .tx { flex: 1; min-width: 0; }
+  .ed .e1 { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ed .e2 { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ed .add { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 16px; flex-shrink: 0; }
 
   /* ---------- Disco de vinil ---------- */
   .vinyl {
@@ -110,7 +124,7 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 14px; margin-top: 22px; }
   .card { text-align: left; display: block; width: 100%; }
   .card .art { position: relative; aspect-ratio: 174 / 146; }
-  .card .sleeve { width: 80.46%; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.14); }
+  .card .sleeve { width: 80.46%; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.14); transition: transform .15s; }
   .card .vinyl { width: 75.86%; top: 2.7%; left: calc(17.24% + var(--i) * 6.9%); }
   .card .vinyl.small { width: 50%; top: 15%; left: calc(36% + var(--i) * 6.9%); }
   .card .t { font-size: 14px; font-weight: 600; margin-top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -156,7 +170,7 @@
   /* ---------- Detalhe ---------- */
   .detail {
     position: fixed; inset: 0; z-index: 50; background: var(--bg); color: var(--text);
-    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
     transform: translateX(100%); transition: transform .38s cubic-bezier(.2,.8,.2,1);
     padding: calc(var(--sat) + 2px) 0 calc(var(--sab) + 20px);
   }
@@ -168,41 +182,56 @@
   .d-title h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.4px; line-height: 1.2; }
   .d-title .a { font-size: 15px; color: var(--muted); margin-top: 3px; }
   .d-title .m { font-size: 13px; color: var(--muted); margin-top: 3px; }
-  .tabs { display: flex; gap: 2px; padding: 3px; margin: 18px 20px 0; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
-  .tabs button { flex: 1; padding: 7px 0; border-radius: 8px; font-size: 13px; font-weight: 500; transition: background .2s, color .2s; }
-  .tabs button.on { background: var(--accent); color: var(--on-accent); }
-  .tabs button:disabled { color: var(--muted); opacity: .4; cursor: default; }
 
-  .hero { position: relative; padding: 22px 0 6px; min-height: 250px; display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
-  .h-front, .h-back { --S: min(62vw, 250px); position: relative; height: var(--S); }
-  .h-front { width: calc(var(--S) * (1.1 + .08 * (var(--n) - 1))); }
-  .h-front .sleeve, .h-back .sleeve { width: var(--S); border-radius: 3px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
-  .h-front .vinyl { width: calc(var(--S) * .92); top: calc(var(--S) * .04); left: calc(var(--S) * (.18 + .08 * var(--i))); }
-  .h-front .vinyl.small { width: calc(var(--S) * .6); top: calc(var(--S) * .2); left: calc(var(--S) * (.45 + .08 * var(--i))); }
-  .h-back { width: calc(var(--S) * 1.16); }
-  .h-back .sleeve { left: auto; right: 0; }
-  .h-back .vinyl { width: calc(var(--S) * .92); top: calc(var(--S) * .04); left: 0; }
-
-  .h-open { --W: min(calc(100vw - 40px), 420px); position: relative; width: var(--W); padding-top: calc(var(--W) * .17); }
-  .h-open .vinyl { width: calc(var(--W) * .43); top: 0; z-index: 1 !important; }
-  .h-open .vinyl:nth-of-type(1) { left: calc(var(--W) * .035); }
-  .h-open .vinyl:nth-of-type(2) { left: calc(var(--W) * .535); }
-  .gf { position: relative; z-index: 2; display: flex; width: 100%; aspect-ratio: 2 / 1; border-radius: 3px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.6); background: var(--line); }
-  .gf img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .gf.pair img { width: 50%; }
-  .gf.single { width: 62%; aspect-ratio: 1; margin: 0 auto; }
-  .gf .spine { position: absolute; left: 50%; top: 0; bottom: 0; width: 26px; margin-left: -13px; background: linear-gradient(90deg, transparent, rgba(0,0,0,.35), transparent); pointer-events: none; }
-  .gf.single .spine { display: none; }
-
-  .car { display: flex; width: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-  .car::-webkit-scrollbar { display: none; }
-  .slide { flex: 0 0 100%; scroll-snap-align: center; height: min(78vw, 340px); display: flex; align-items: center; justify-content: center; }
-  .slide img { max-width: 84%; max-height: 100%; border-radius: 2px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+  /* Capa em 3D: gira para o verso e abre como um livro */
+  .stage {
+    --S: min(62vw, 250px); --k: .72; --ry: 0deg;
+    position: relative; height: calc(var(--S) * 1.3); margin-top: 10px;
+    touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer;
+  }
+  .mover {
+    position: absolute; left: 50%; top: calc(var(--S) * .27); width: var(--S); height: var(--S);
+    margin-left: calc(var(--S) / -2); transform-origin: 0 50%;
+    transform: translateX(calc(var(--S) * -.06)) translateY(calc(var(--S) * -.1));
+    transition: transform .9s cubic-bezier(.3,.7,.2,1);
+    perspective: 1300px;
+  }
+  .stage.is-open .mover { transform: translateX(calc(var(--S) * .5)) translateY(0) scale(var(--k)); }
+  .stage .vinyl {
+    z-index: 1 !important;
+    left: calc(var(--S) * var(--cx)); top: calc(var(--S) * var(--cy)); width: calc(var(--S) * var(--w));
+    transition: left .75s cubic-bezier(.3,.7,.2,1), top .75s cubic-bezier(.3,.7,.2,1);
+  }
+  .stage.is-back .vinyl { left: calc(var(--S) * var(--bx)); }
+  .stage.is-open .vinyl { left: calc(var(--S) * var(--ox)); top: calc(var(--S) * var(--oy)); transition-delay: .5s; }
+  .spin {
+    position: absolute; inset: 0; z-index: 2; transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
+    transform: rotateY(var(--ry)); transition: transform .75s cubic-bezier(.3,.7,.2,1);
+  }
+  .stage.dragging .spin { transition: none; }
+  .base, .door { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+  .door { transform-origin: 0 50%; transform: translateZ(2px) rotateY(0deg); transition: transform 1s cubic-bezier(.3,.7,.2,1); }
+  .stage.is-open .door { transform: translateZ(2px) rotateY(-180deg); }
+  .face {
+    position: absolute; inset: 0; overflow: hidden; border-radius: 2px;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: #2A2724 center / cover no-repeat;
+    box-shadow: 0 10px 30px rgba(0,0,0,.55);
+  }
+  .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .face.ph { background: linear-gradient(135deg, hsl(var(--h) 38% 62%), hsl(var(--h) 32% 26%)); }
+  .face.ph img { display: none; }
+  .face.ph::after { content: attr(data-ini); position: absolute; inset: 0; display: grid; place-items: center; font-size: 3em; font-weight: 700; color: rgba(255,255,255,.55); }
+  .face.back-out { transform: rotateY(180deg); }
+  .face.in-right { transform: translateZ(1px); box-shadow: none; }
+  .face.in-left { transform: rotateY(180deg); box-shadow: none; }
+  .face.cardboard { display: flex; flex-direction: column; justify-content: flex-end; padding: 18px; color: rgba(255,255,255,.55); font-size: 13px; }
+  .face.cardboard b { color: rgba(255,255,255,.8); font-size: 15px; font-weight: 600; }
+  .gf-shadow { position: absolute; top: 0; bottom: 0; left: 0; width: 30px; margin-left: -15px; background: linear-gradient(90deg, transparent, rgba(0,0,0,.35), transparent); opacity: 0; transition: opacity .5s .4s; pointer-events: none; transform: translateZ(3px); }
+  .stage.is-open .gf-shadow { opacity: 1; }
 
   .caption { text-align: center; font-size: 12px; color: var(--muted); padding: 0 20px; min-height: 16px; }
-  .dots { display: flex; gap: 6px; justify-content: center; margin-top: 8px; min-height: 6px; }
-  .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
-  .dots i.on { background: var(--text); }
+  .d-hint { text-align: center; font-size: 12px; color: var(--muted); margin-top: 6px; opacity: .75; min-height: 15px; }
 
   .sec-head { display: flex; justify-content: space-between; align-items: center; padding: 24px 20px 0; }
   .sec-head b { font-size: 15px; font-weight: 600; }
@@ -221,9 +250,8 @@
   .remove { display: block; margin: 24px auto 0; color: var(--danger); font-size: 15px; font-weight: 500; padding: 8px 16px; }
   .credit { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8px; padding: 0 20px; }
 
-  /* ---------- Lightbox ---------- */
+  /* ---------- Tela cheia ---------- */
   .lightbox { position: fixed; inset: 0; z-index: 80; background: #000; display: flex; flex-direction: column; }
-  .lightbox[hidden] { display: none; }
   .lb-top { display: flex; justify-content: space-between; align-items: center; padding: calc(var(--sat) + 4px) 16px 8px; color: #fff; font-size: 13px; }
   .lb-top button { color: #fff; font-size: 16px; font-weight: 500; padding: 6px; }
   .lb-track { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -239,6 +267,10 @@
   }
   body.dark .toast, .toast.on-dark { background: #F2F2F2; color: #0D0D0D; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spin, .door, .mover, .stage .vinyl, .cf-item, .detail { transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
 </style>
 </head>
 <body>
@@ -255,8 +287,8 @@
       </div>
     </div>
     <div class="search">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5.25" stroke="currentColor" stroke-width="1.5" style="color:var(--muted)"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" style="color:var(--muted)"/></svg>
-      <input id="q" type="search" placeholder="Adicionar disco: álbum ou artista" autocomplete="off" autocorrect="off" enterkeyhint="search">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5.25" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Álbum e artista, ex.: kind of blue miles davis" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
       <button class="clear" id="qClear" hidden aria-label="Limpar">×</button>
     </div>
     <div class="filter"><input id="filter" type="search" placeholder="Filtrar minha coleção" autocomplete="off"></div>
@@ -302,11 +334,12 @@
   const LIGHT = '#F6F4F0', DARK = '#0D0D0D';
 
   let collection = load();
-  let view = localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : (localStorage.getItem(VIEW_KEY) ? 'cf' : 'grid');
+  const storedView = localStorage.getItem(VIEW_KEY);
+  let view = !storedView || storedView === 'grid' ? 'grid' : 'cf';
   let filterText = '';
   let current = 0;
   let onlyVinyl = true;
-  let lastResults = [];
+  let groupsFound = [], openGroup = -1;
   let searchTimer, searchSeq = 0;
 
   const $grid = $('#grid'), $cf = $('#cf'), $cfStage = $('#cfStage'), $cfInfo = $('#cfInfo'),
@@ -315,6 +348,12 @@
         $results = $('#results'), $resList = $('#resList'), $resStatus = $('#resStatus'),
         $onlyVinyl = $('#onlyVinyl'), $detail = $('#detail'), $lb = $('#lightbox'),
         $lbTrack = $('#lbTrack'), $lbCap = $('#lbCap'), $toast = $('#toast');
+
+  /* ---------- Cache local (service worker) ---------- */
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   /* ---------- Utilidades ---------- */
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
@@ -341,8 +380,13 @@
   window.vfb = function (img) {
     if (img.dataset.fb && !img.dataset.tried) { img.dataset.tried = '1'; img.src = img.dataset.fb; return; }
     img.classList.add('broken');
-    const s = img.closest('.sleeve'); if (s) s.classList.add('ph');
+    const s = img.closest('.sleeve, .face'); if (s) s.classList.add('ph');
   };
+
+  // Baixa as imagens com antecedência; o service worker guarda no aparelho
+  function warm(urls) {
+    urls.filter(Boolean).forEach(u => { fetch(u, { mode: 'no-cors' }).catch(() => {}); });
+  }
 
   /* ---------- Dados do disco ---------- */
   const isLegacy = it => !it.rg && !it.media;
@@ -373,14 +417,15 @@
   }
   const spotifyUrl = it => 'https://open.spotify.com/search/' + encodeURIComponent(it.title + ' ' + it.artist);
 
-  function sleeveHTML(it, extraCls = '', lb = '') {
-    const fb = it.coverFallback && it.coverFallback !== it.cover ? ` data-fb="${esc(it.coverFallback)}"` : '';
-    const tag = lb ? 'button' : 'div';
-    return `<${tag} class="sleeve ${extraCls}" style="--h:${hue(it.title)}" data-ini="${esc(initials(it.title))}"${lb ? ` data-lb="${lb}"` : ''}>` +
-      (it.cover ? `<img src="${esc(it.cover)}"${fb} alt="" loading="lazy" onerror="vfb(this)">` : '') + `</${tag}>`;
+  function imgTag(src, fb) {
+    if (!src) return '';
+    return `<img src="${esc(src)}"${fb && fb !== src ? ` data-fb="${esc(fb)}"` : ''} alt="" loading="lazy" onerror="vfb(this)">`;
   }
-  function vinylHTML(it, i, small) {
-    return `<div class="vinyl${small ? ' small' : ''}" style="--i:${i};z-index:${9 - i}"><span class="label" style="background-image:url('${cssUrl(it.cover)}')"></span></div>`;
+  function sleeveHTML(it) {
+    return `<div class="sleeve" style="--h:${hue(it.title)}" data-ini="${esc(initials(it.title))}">${imgTag(it.cover, it.coverFallback)}</div>`;
+  }
+  function vinylHTML(it, i, small, vars = '') {
+    return `<div class="vinyl${small ? ' small' : ''}" style="--i:${i};z-index:${9 - i};${vars}"><span class="label" style="background-image:url('${cssUrl(it.cover)}')"></span></div>`;
   }
   function discsHTML(it, max) {
     return discList(it).slice(0, max).map((d, i) => vinylHTML(it, i, d.small)).reverse().join('');
@@ -496,18 +541,24 @@
   $cfSlider.addEventListener('input', () => { current = +$cfSlider.value; layoutCF(); });
   document.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
-    if ($detail.classList.contains('open')) { if (e.key === 'Escape') closeDetail(); return; }
+    if (!$lb.hidden) { if (e.key === 'Escape') closeLightbox(); return; }
+    if ($detail.classList.contains('open')) {
+      if (e.key === 'Escape') closeDetail();
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); heroTap(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); spinBy(e.key === 'ArrowLeft' ? -180 : 180); }
+      return;
+    }
     if (view !== 'cf') return;
     if (e.key === 'ArrowLeft') { moveCF(-1); e.preventDefault(); }
     if (e.key === 'ArrowRight') { moveCF(1); e.preventDefault(); }
     if (e.key === 'Enter') { const it = filtered()[current]; if (it) openDetail(it.id); }
   });
-  window.addEventListener('resize', () => { if (view === 'cf') layoutCF(); });
+  window.addEventListener('resize', () => { if (view === 'cf') layoutCF(); fitStage(); });
 
   /* ---------- Cliques gerais ---------- */
   $grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id); });
   $cfInfo.addEventListener('click', e => {
-    const o = e.target.closest('[data-open]'); if (o) openDetail(o.dataset.open, 'back');
+    const o = e.target.closest('[data-open]'); if (o) openDetail(o.dataset.open, true);
     const r = e.target.closest('[data-remove]'); if (r) removeAlbum(r.dataset.remove);
   });
 
@@ -537,41 +588,105 @@
   const luc = s => s.replace(/([+\-&|!(){}[\]^"~*?:\\/])/g, '\\$1');
   const VINYL = '(format:"Vinyl" OR format:"12\\" Vinyl" OR format:"10\\" Vinyl" OR format:"7\\" Vinyl")';
   const credit = ac => (ac || []).map(a => (a.name || a.artist?.name || '') + (a.joinphrase || '')).join('').trim();
+  const STOP = new Set(['-', '–', '—', '&', 'by', 'de', 'do', 'da', 'por']);
+
+  // Aceita álbum e artista misturados, em qualquer ordem: "kind of blue miles davis",
+  // "milton nascimento clube da esquina". Testa todas as divisões álbum | artista.
+  function buildQuery(term, fuzzy) {
+    let words = term.trim().split(/\s+/).filter(Boolean).slice(0, 10).map(luc);
+    const clean = words.filter(w => !STOP.has(w.toLowerCase()));
+    if (clean.length) words = clean;
+    const f = w => fuzzy && w.length >= 4 ? w + '~1' : w;
+    const req = arr => arr.map(w => '+' + f(w)).join(' ');
+    const phrase = luc(term.trim()).replace(/\\"/g, '');
+    const cl = [
+      `releasegroup:"${phrase}"^8`,
+      `releasegroup:(${req(words)})^4`,
+      `release:(${req(words)})^3`,
+      `artist:(${req(words)})^2`,
+    ];
+    for (let k = 1; k < words.length; k++) {
+      const A = words.slice(0, k), B = words.slice(k);
+      cl.push(`(releasegroup:(${req(A)}) AND artist:(${req(B)}))^10`);
+      cl.push(`(artist:(${req(A)}) AND releasegroup:(${req(B)}))^10`);
+    }
+    return '(' + cl.join(' OR ') + ')';
+  }
+  const runSearch = (q, vinyl) =>
+    mb('/release?limit=100&query=' + encodeURIComponent(vinyl ? `${q} AND ${VINYL}` : q)).then(d => d.releases || []);
+
+  // Junta as edições do mesmo álbum (release group), na ordem de relevância
+  function groupReleases(rels) {
+    const map = new Map();
+    rels.forEach(r => {
+      const rg = r['release-group'] || {};
+      const key = rg.id || r.id;
+      if (!map.has(key)) map.set(key, { rg: rg.id || '', title: rg.title || r.title, artist: credit(r['artist-credit']), eds: [] });
+      map.get(key).eds.push(r);
+    });
+    const out = [...map.values()];
+    out.forEach(g => {
+      g.eds.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+      g.year = (g.eds.find(e => e.date)?.date || '').slice(0, 4);
+    });
+    return out.slice(0, 20);
+  }
 
   async function search(term) {
     const seq = ++searchSeq;
     $results.hidden = false;
     $resStatus.textContent = 'Buscando…';
-    if (!lastResults.length) $resList.innerHTML = '';
-    const q = luc(term);
-    const base = `(release:(${q})^3 OR artist:(${q}) OR releasegroup:(${q}))`;
     try {
-      let data = await mb('/release?limit=25&query=' + encodeURIComponent(onlyVinyl ? base + ' AND ' + VINYL : base));
-      let list = data.releases || [];
       let note = '';
-      if (onlyVinyl && !list.length) {
-        data = await mb('/release?limit=25&query=' + encodeURIComponent(base));
-        list = data.releases || [];
-        if (list.length) note = 'Nenhuma edição em vinil; mostrando todas';
-      }
+      let rels = await runSearch(buildQuery(term, false), onlyVinyl);
       if (seq !== searchSeq) return;
-      lastResults = list;
-      $resStatus.textContent = note || (list.length ? list.length + (list.length === 1 ? ' edição' : ' edições') : 'Nenhum resultado');
-      $resList.innerHTML = list.map((r, i) => {
-        const rg = r['release-group']?.id || '';
-        const label = r['label-info']?.[0]?.label?.name || '';
-        const media = (r.media || []).map(m => ({ format: m.format || '' }));
-        const fmt = formatSummary({ media }) || (r.media || []).map(m => m.format).filter(Boolean)[0] || '';
-        const meta = [(r.date || '').slice(0, 4), r.country, label, fmt].filter(Boolean).join(' · ');
-        return `<button class="res" data-i="${i}">
-          <div class="th"><img src="${CAA}/release/${r.id}/front-250" data-fb="${rg ? CAA + '/release-group/' + rg + '/front-250' : ''}" alt="" loading="lazy" onerror="vfb(this)"></div>
-          <div class="tx"><div class="rt">${esc(r.title)}</div><div class="ra">${esc(credit(r['artist-credit']))}</div><div class="rm">${esc(meta)}</div></div>
-          <span class="add">+</span></button>`;
-      }).join('');
+      if (!rels.length) { rels = await runSearch(buildQuery(term, true), onlyVinyl); if (seq !== searchSeq) return; }
+      if (!rels.length && onlyVinyl) {
+        rels = await runSearch(buildQuery(term, true), false);
+        if (seq !== searchSeq) return;
+        if (rels.length) note = 'Nenhuma edição em vinil; mostrando todas';
+      }
+      groupsFound = groupReleases(rels);
+      openGroup = groupsFound.length === 1 ? 0 : -1;
+      const n = groupsFound.length;
+      $resStatus.textContent = note || (n ? n + (n === 1 ? ' álbum' : ' álbuns') : 'Nada encontrado. Tente só o álbum ou só o artista.');
+      renderResults();
     } catch (e) {
       if (seq !== searchSeq) return;
       $resStatus.textContent = 'Erro ao buscar. Verifique sua conexão.';
     }
+  }
+
+  function edMeta(r) {
+    const label = r['label-info']?.[0]?.label?.name || '';
+    const fmt = formatSummary({ media: (r.media || []).map(m => ({ format: m.format || '' })) }) || (r.media || []).map(m => m.format).filter(Boolean)[0] || '';
+    return { l1: [(r.date || '').slice(0, 4) || 's/ data', r.country, fmt].filter(Boolean).join(' · '),
+             l2: [label, r['label-info']?.[0]?.['catalog-number'], r.disambiguation].filter(Boolean).join(' · ') };
+  }
+
+  function renderResults() {
+    $resList.innerHTML = groupsFound.map((g, gi) => {
+      const first = g.eds[0];
+      const thumb = g.rg ? `${CAA}/release-group/${g.rg}/front-250` : `${CAA}/release/${first.id}/front-250`;
+      const n = g.eds.length;
+      const single = n === 1;
+      const sub = [g.year, single ? edMeta(first).l1.replace(/^\d{4} · /, '') : n + ' edições'].filter(Boolean).join(' · ');
+      const isOpen = gi === openGroup && !single;
+      return `<div class="grp${isOpen ? ' open' : ''}">
+        <button class="res" data-g="${gi}">
+          <div class="th"><img src="${thumb}" data-fb="${CAA}/release/${first.id}/front-250" alt="" loading="lazy" onerror="vfb(this)"></div>
+          <div class="tx"><div class="rt">${esc(g.title)}</div><div class="ra">${esc(g.artist)}</div><div class="rm">${esc(sub)}</div></div>
+          ${single ? '<span class="add">+</span>' : '<span class="chev">›</span>'}
+        </button>
+        ${isOpen ? `<div class="eds">${g.eds.map((r, ei) => {
+          const m = edMeta(r);
+          return `<button class="ed" data-g="${gi}" data-e="${ei}">
+            <div class="th"><img src="${CAA}/release/${r.id}/front-250" alt="" loading="lazy" onerror="this.classList.add('broken')"></div>
+            <div class="tx"><div class="e1">${esc(m.l1)}</div><div class="e2">${esc(m.l2 || r.title)}</div></div>
+            <span class="add">+</span></button>`;
+        }).join('')}</div>` : ''}
+      </div>`;
+    }).join('');
   }
 
   $q.addEventListener('input', () => {
@@ -579,7 +694,7 @@
     const v = $q.value.trim();
     $qClear.hidden = !$q.value;
     if (v.length < 2) { closeResults(); return; }
-    searchTimer = setTimeout(() => search(v), 600);
+    searchTimer = setTimeout(() => search(v), 700);
   });
   $q.addEventListener('keydown', e => {
     if (e.key === 'Enter') { clearTimeout(searchTimer); const v = $q.value.trim(); if (v.length >= 2) search(v); $q.blur(); }
@@ -589,16 +704,25 @@
     onlyVinyl = !onlyVinyl; $onlyVinyl.classList.toggle('on', onlyVinyl);
     const v = $q.value.trim(); if (v.length >= 2) search(v);
   });
-  function closeResults() { searchSeq++; lastResults = []; $results.hidden = true; $resList.innerHTML = ''; }
-  $resList.addEventListener('click', e => { const b = e.target.closest('.res'); if (b) addRelease(lastResults[+b.dataset.i]); });
+  function closeResults() { searchSeq++; groupsFound = []; openGroup = -1; $results.hidden = true; $resList.innerHTML = ''; }
+  $resList.addEventListener('click', e => {
+    const ed = e.target.closest('.ed');
+    if (ed) { addRelease(groupsFound[+ed.dataset.g]?.eds[+ed.dataset.e]); return; }
+    const h = e.target.closest('.res');
+    if (!h) return;
+    const g = groupsFound[+h.dataset.g];
+    if (g.eds.length === 1) { addRelease(g.eds[0]); return; }
+    openGroup = openGroup === +h.dataset.g ? -1 : +h.dataset.g;
+    renderResults();
+  });
 
   function addRelease(r) {
     if (!r) return;
-    if (collection.some(a => a.id === r.id)) { toast('Esse disco já está na coleção'); return; }
+    if (collection.some(a => a.id === r.id)) { toast('Essa edição já está na coleção'); return; }
     const rg = r['release-group']?.id || '';
     const it = {
       id: r.id, rg,
-      title: r.title, artist: credit(r['artist-credit']),
+      title: r['release-group']?.title || r.title, artist: credit(r['artist-credit']),
       year: (r.date || '').slice(0, 4), country: r.country || '',
       label: r['label-info']?.[0]?.label?.name || '',
       media: (r.media || []).map(m => ({ format: m.format || '', tracks: m['track-count'] || 0 })),
@@ -619,7 +743,6 @@
   /* ---------- Cover Art Archive: verso, capa aberta e encartes ---------- */
   const mapImg = x => ({
     id: String(x.id), types: x.types || [], front: !!x.front, back: !!x.back, comment: x.comment || '',
-    full: https(x.image),
     large: https(x.thumbnails?.['1200'] || x.thumbnails?.large || x.image),
     mid: https(x.thumbnails?.['500'] || x.thumbnails?.large || x.image),
     small: https(x.thumbnails?.['250'] || x.thumbnails?.small || x.image)
@@ -633,9 +756,10 @@
       if (r.ok) { const j = await r.json(); it.images = (j.images || []).map(mapImg); }
       else if (r.status === 404) it.images = [];
       else throw new Error('CAA ' + r.status);
+      it.imagesError = false;
       const fr = it.images.find(x => x.front) || it.images.find(x => x.types.includes('Front'));
-      if (fr) { it.cover = fr.mid; }
-      else if (it.coverFallback) { it.cover = it.coverFallback; }
+      if (fr) it.cover = fr.mid;
+      else if (it.coverFallback) it.cover = it.coverFallback;
       await detectWide(it);
     } catch (e) {
       it.imagesError = true;
@@ -644,13 +768,19 @@
       try {
         const g = await mb(`/release-group/${it.rg}?inc=genres`);
         const top = (g.genres || []).sort((a, b) => b.count - a.count)[0];
-        if (top) it.genre = cap(top.name);
+        if (top) it.genre = top.name.length <= 3 ? top.name.toUpperCase() : cap(top.name);
       } catch (e) { /* sem gênero */ }
     }
     enriching.delete(it.id);
     if (!collection.includes(it)) return;
     save(); render();
-    if (dItem && dItem.id === it.id) renderDetail();
+    warmItem(it);
+    if (dItem && dItem.id === it.id) renderDetail(true);
+  }
+  function warmItem(it) {
+    const g = groups(it);
+    warm([it.cover, ...g.front.map(x => x.large), ...g.back.map(x => x.large), ...g.open.map(x => x.large),
+          ...[...g.inserts, ...g.media, ...g.other].map(x => x.small)]);
   }
 
   // Imagens bem largas (proporção maior que 1,55) costumam ser a capa aberta
@@ -684,24 +814,27 @@
       else if (!t.length || t.some(y => ['Booklet', 'Liner', 'Poster', 'Tray', 'Sticker', 'Track', 'Obi', 'Other', 'Panel'].includes(y))) g.inserts.push(x);
       else g.other.push(x);
     }
-    if (!g.front.length && it.cover) g.front.push({ id: 'cover', types: ['Front'], comment: '', full: it.cover, large: it.cover, mid: it.cover, small: it.cover });
+    if (!g.front.length && it.cover) g.front.push({ id: 'cover', types: ['Front'], comment: '', large: it.cover, mid: it.cover, small: it.cover });
     return g;
   }
-  const typeLabel = x => TYPE_PT[x.types[0]] || 'Imagem';
+  const typeLabel = x => TYPE_PT[x?.types?.[0]] || 'Imagem';
 
   /* ---------- Tela de detalhe ---------- */
-  let dItem = null, dTab = 'front', dIdx = 0, dFlat = [];
-  function openDetail(id, tab) {
+  let dItem = null, dFlat = [], dInfo = null;
+  let ry = 0, isOpen = false;
+
+  function openDetail(id, showBack) {
     dItem = collection.find(a => a.id === id);
     if (!dItem) return;
-    dTab = tab || 'front'; dIdx = 0;
+    ry = 0; isOpen = false;
     renderDetail();
     $detail.scrollTop = 0;
     $detail.classList.add('open');
     $detail.setAttribute('aria-hidden', 'false');
     document.body.classList.add('lock');
     setTheme(DARK);
-    if ((dItem.images == null || dItem.imagesError) && !isLegacy(dItem)) { dItem.imagesError = false; enrich(dItem); }
+    if ((dItem.images == null || dItem.imagesError) && !isLegacy(dItem)) enrich(dItem);
+    if (showBack) setTimeout(() => { if (dInfo?.hasBack) spinTo(180); }, 520);
   }
   function closeDetail() {
     $detail.classList.remove('open');
@@ -711,15 +844,67 @@
     dItem = null;
   }
 
-  function renderDetail() {
+  // Monta a capa 3D: frente, verso e, se houver, a arte interna da capa dupla
+  function stageHTML(it, g) {
+    const discs = discList(it);
+    const front = g.front[0];
+    const back = g.back[0];
+    const wide = new Set(it.wideIds || []);
+    let inL = '', inR = '';
+    if (g.open.length) {
+      const a = g.open[0], b = g.open[1];
+      if (wide.has(a.id)) {
+        // Uma imagem larga com as duas metades: cada painel mostra um lado
+        const u = cssUrl(a.large);
+        inL = `background-image:url('${u}');background-size:200% 100%;background-position:0 0`;
+        inR = `background-image:url('${u}');background-size:200% 100%;background-position:100% 0`;
+      } else if (!b) {
+        inR = `background-image:url('${cssUrl(a.large)}')`;
+      } else {
+        inL = `background-image:url('${cssUrl(a.large)}')`;
+        inR = `background-image:url('${cssUrl(b.large)}')`;
+      }
+    }
+    // Posição de cada disco: fechada (--cx/--cy), com o verso à mostra (--bx) e aberta (--ox/--oy)
+    const vin = discs.slice(0, 3).map((d, i) => {
+      const w = d.small ? .6 : .92;
+      const cx = d.small ? .45 + .08 * i : .18 + .08 * i, cy = d.small ? .2 : .04;
+      const bx = d.small ? -.05 - .08 * i : -.1 - .08 * i;
+      let ox = d.small ? .2 : .04, oy = d.small ? .2 : .04;
+      const big = discs.slice(0, 3).filter(x => !x.small);
+      const bi = big.indexOf(d);
+      if (!d.small && bi === 0) { ox = discs.filter(x => !x.small).length > 1 ? -.96 : .04; oy = -.42; }
+      if (!d.small && bi === 1) { ox = .04; oy = -.42; }
+      return vinylHTML(it, i, d.small, `--w:${w};--cx:${cx};--cy:${cy};--bx:${bx};--ox:${ox};--oy:${oy}`);
+    }).reverse().join('');
+    const ph = `style="--h:${hue(it.title)}" data-ini="${esc(initials(it.title))}"`;
+    const frontSrc = front.id === 'cover' ? it.cover : front.large;
+    const frontFb = front.id === 'cover' ? it.coverFallback : it.cover;
+    return `<div class="stage" id="dStage" role="button" aria-label="Capa do disco">
+      <div class="mover">
+        ${vin}
+        <div class="spin">
+          <div class="base">
+            ${back ? `<div class="face back-out">${imgTag(back.large)}</div>`
+                   : `<div class="face back-out cardboard"><b>${esc(it.title)}</b>${esc(it.artist)}</div>`}
+            ${g.open.length ? `<div class="face in-right" style="${inR}"></div>` : ''}
+          </div>
+          <div class="door">
+            <div class="face front" ${ph}>${imgTag(frontSrc, frontFb)}</div>
+            ${g.open.length ? `<div class="face in-left" style="${inL}"></div>` : ''}
+          </div>
+          <span class="gf-shadow"></span>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderDetail(keepState) {
     const it = dItem; if (!it) return;
     const g = groups(it);
-    const tabs = [['front', 'Frente', g.front], ['back', 'Verso', g.back], ['open', 'Aberta', g.open], ['inserts', 'Encartes', g.inserts]];
-    if (!tabs.find(t => t[0] === dTab)?.[2].length) dTab = 'front';
-    const grp = g[dTab];
-    dIdx = Math.max(0, Math.min(dIdx, grp.length - 1));
-
-    // Lista de todas as imagens reais, para a faixa e a tela cheia
+    dInfo = { hasBack: g.back.length > 0, hasOpen: g.open.length > 0 };
+    if (!keepState) { ry = 0; isOpen = false; }
+    if (!dInfo.hasOpen) isOpen = false;
     dFlat = [...g.front, ...g.back, ...g.open, ...g.inserts, ...g.media, ...g.other];
     const discs = discList(it);
 
@@ -736,10 +921,8 @@
     }
 
     const thumbs = dFlat.map((x, k) => {
-      const grpName = g.front.includes(x) ? 'front' : g.back.includes(x) ? 'back' : g.open.includes(x) ? 'open' : g.inserts.includes(x) ? 'inserts' : '';
-      const idx = grpName ? g[grpName].indexOf(x) : -1;
-      const label = grpName === 'open' ? 'Aberta' : (grpName === 'inserts' && g.inserts.length > 1 ? typeLabel(x) + ' ' + (idx + 1) : typeLabel(x));
-      return `<button class="thumb" data-k="${k}" data-g="${grpName}" data-x="${idx}"><div class="tb"><img src="${esc(x.small)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></div><span>${esc(x.comment || label)}</span></button>`;
+      const label = g.open.includes(x) ? 'Aberta' : (g.inserts.includes(x) && g.inserts.length > 1 ? typeLabel(x) + ' ' + (g.inserts.indexOf(x) + 1) : typeLabel(x));
+      return `<button class="thumb" data-k="${k}"><div class="tb"><img src="${esc(x.small)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></div><span>${esc(x.comment || label)}</span></button>`;
     });
     if (!g.media.length) discs.forEach((d, i) => {
       const lab = d.small ? 'Compacto' : (discs.length > 1 ? 'Disco ' + (i + 1) : 'Disco');
@@ -752,118 +935,134 @@
         <a class="pill" href="${spotifyUrl(it)}" target="_blank" rel="noopener">Abrir no Spotify</a>
       </div>
       <div class="d-title"><h2>${esc(it.title)}</h2><div class="a">${esc(it.artist)}</div><div class="m">${esc([fullMeta(it), it.country, it.label].filter(Boolean).join(' · '))}</div></div>
-      <div class="tabs" id="dTabs">${tabs.map(t => `<button data-t="${t[0]}" class="${t[0] === dTab ? 'on' : ''}" ${t[2].length ? '' : 'disabled'}>${t[1]}</button>`).join('')}</div>
-      <div class="hero" id="dHero">${heroHTML(it, g, discs)}</div>
+      ${stageHTML(it, g)}
       <div class="caption" id="dCap"></div>
-      <div class="dots" id="dDots"></div>
+      <div class="d-hint" id="dHint"></div>
       <div class="sec-head"><b>Encartes e mídia</b><span>${thumbs.length} ${thumbs.length === 1 ? 'item' : 'itens'}</span></div>
       <div class="strip" id="dStrip">${thumbs.join('')}</div>
       ${notice ? `<div class="notice">${esc(notice)}</div>` : ''}
       <button class="remove" id="dRemove">Remover da coleção</button>
       <p class="credit">Imagens do Cover Art Archive (MusicBrainz), quando disponíveis</p>
     </div>`;
-    updateCaption(g);
-    const car = $detail.querySelector('#dCar');
-    if (car) {
-      requestAnimationFrame(() => { car.scrollLeft = dIdx * car.clientWidth; });
-      car.addEventListener('scroll', () => {
-        const k = Math.round(car.scrollLeft / car.clientWidth);
-        if (k !== dIdx) { dIdx = k; updateCaption(g); }
-      }, { passive: true });
-    }
+    bindStage();
+    fitStage();
+    applyStage(true);
   }
 
-  function heroHTML(it, g, discs) {
-    const grp = g[dTab], x = grp[dIdx];
-    const lbKey = img => dFlat.indexOf(img);
-    if (dTab === 'front') {
-      const n = Math.min(discs.length, 3);
-      const view = x.id === 'cover' ? it : { ...it, cover: x.large, coverFallback: it.cover };
-      return `<div class="h-front" style="--n:${n}">${discsHTML(it, 3)}${sleeveHTML(view, '', String(lbKey(x)))}</div>`;
-    }
-    if (dTab === 'back') {
-      return `<div class="h-back">${vinylHTML(it, 0, false)}${sleeveHTML({ ...it, cover: x.large, coverFallback: '' }, '', String(lbKey(x)))}</div>`;
-    }
-    if (dTab === 'open') {
-      const wide = new Set(it.wideIds || []);
-      const isWide = wide.has(x.id);
-      const partner = !isWide ? grp[dIdx + 1] : null;
-      const cls = isWide ? '' : partner ? 'pair' : 'single';
-      const imgs = isWide || !partner ? `<img src="${esc(x.large)}" alt="">` : `<img src="${esc(x.large)}" alt=""><img src="${esc(partner.large)}" alt="">`;
-      const top = cls === 'single' ? '' : discs.slice(0, 2).map((d, i) => vinylHTML(it, i, false)).join('');
-      return `<div class="h-open">${top}<button class="gf ${cls}" data-lb="${lbKey(x)}">${imgs}<span class="spine"></span></button></div>`;
-    }
-    return `<div class="car" id="dCar">${grp.map(im => `<button class="slide" data-lb="${lbKey(im)}"><img src="${esc(im.large)}" alt="" loading="lazy"></button>`).join('')}</div>`;
+  function fitStage() {
+    const st = $detail.querySelector('#dStage'); if (!st) return;
+    const S = st.querySelector('.mover').offsetWidth;
+    const k = Math.min(1, (st.clientWidth - 28) / (2 * S));
+    st.style.setProperty('--k', k.toFixed(3));
   }
 
-  function updateCaption(g) {
-    const grp = g[dTab], x = grp[dIdx];
-    let c = '';
-    if (dTab === 'front') c = 'Frente';
-    else if (dTab === 'back') c = 'Verso';
-    else if (dTab === 'open') c = 'Capa aberta · arte interna';
-    else c = (x?.comment || typeLabel(x)) + ` · ${dIdx + 1} de ${grp.length}`;
-    if (dTab !== 'inserts' && x?.comment && x.id !== 'cover') c += ' · ' + x.comment;
-    const capEl = $detail.querySelector('#dCap'), dotsEl = $detail.querySelector('#dDots');
-    if (capEl) capEl.textContent = c;
-    let pages = grp.length, page = dIdx;
-    if (dTab === 'open' && !(new Set(dItem.wideIds || [])).has(grp[0]?.id)) { pages = Math.ceil(grp.length / 2); page = Math.floor(dIdx / 2); }
-    if (dotsEl) dotsEl.innerHTML = pages > 1 ? Array.from({ length: Math.min(pages, 12) }, (_, i) => `<i class="${i === page ? 'on' : ''}"></i>`).join('') : '';
+  const showingBack = () => Math.round(ry / 180) % 2 !== 0;
+  function applyStage(instant) {
+    const st = $detail.querySelector('#dStage'); if (!st) return;
+    if (instant) st.classList.add('dragging');
+    st.style.setProperty('--ry', ry + 'deg');
+    st.classList.toggle('is-open', isOpen);
+    st.classList.toggle('is-back', showingBack() && !isOpen);
+    if (instant) requestAnimationFrame(() => requestAnimationFrame(() => st.classList.remove('dragging')));
+    const capEl = $detail.querySelector('#dCap'), hintEl = $detail.querySelector('#dHint');
+    if (capEl) capEl.textContent = isOpen ? 'Capa aberta · arte interna' : showingBack() ? 'Verso' : 'Frente';
+    if (hintEl) {
+      const { hasBack, hasOpen } = dInfo;
+      hintEl.textContent = isOpen ? 'Toque para fechar'
+        : hasOpen && hasBack ? (showingBack() ? 'Toque para voltar à frente' : 'Toque para abrir · arraste para girar')
+        : hasOpen ? 'Toque para abrir'
+        : hasBack ? 'Toque ou arraste para girar' : '';
+    }
+  }
+  function spinTo(deg) { ry = deg; applyStage(); }
+  function spinBy(delta) {
+    if (isOpen || !dInfo?.hasBack) return wiggle();
+    ry += delta; applyStage();
+  }
+  function wiggle() {
+    const base = ry;
+    ry = base + 14; applyStage();
+    setTimeout(() => { ry = base; applyStage(); }, 220);
+  }
+  function heroTap() {
+    if (!dInfo) return;
+    if (isOpen) { isOpen = false; applyStage(); return; }
+    if (dInfo.hasOpen) {
+      if (showingBack()) { ry = Math.round(ry / 360) * 360; applyStage(); return; }
+      isOpen = true; applyStage(); return;
+    }
+    if (dInfo.hasBack) { ry += showingBack() ? -180 : 180; applyStage(); return; }
+    wiggle();
+  }
+
+  // Toque abre ou gira; arrastar para o lado gira a capa com o dedo
+  function bindStage() {
+    const st = $detail.querySelector('#dStage'); if (!st) return;
+    let sx = null, sy = null, start = 0, dragging = false;
+    st.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; start = ry; dragging = false; });
+    st.addEventListener('pointermove', e => {
+      if (sx === null || isOpen) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!dragging && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { dragging = true; st.classList.add('dragging'); try { st.setPointerCapture(e.pointerId); } catch (_) {} }
+      if (dragging) {
+        const max = dInfo.hasBack ? Infinity : 35;
+        const d = Math.max(-max, Math.min(max, dx * .75));
+        st.style.setProperty('--ry', (start + d) + 'deg');
+      }
+    });
+    const end = e => {
+      if (sx === null) return;
+      const dx = e.clientX - sx; sx = null;
+      if (!dragging) { if (e.type === 'pointerup') heroTap(); return; }
+      dragging = false; st.classList.remove('dragging');
+      if (!dInfo.hasBack) { ry = start; applyStage(); return; }
+      const raw = start + dx * .75;
+      ry = Math.round(raw / 180) * 180;
+      if (ry === start && Math.abs(dx) > 60) ry = start + (dx > 0 ? 180 : -180);
+      applyStage();
+    };
+    st.addEventListener('pointerup', end);
+    st.addEventListener('pointercancel', end);
   }
 
   // Eventos da tela de detalhe (delegados)
   $detail.addEventListener('click', e => {
     if (e.target.closest('#dBack')) { closeDetail(); return; }
     if (e.target.closest('#dRemove')) { const id = dItem.id; if (removeAlbum(id)) closeDetail(); return; }
-    const tab = e.target.closest('#dTabs button');
-    if (tab && !tab.disabled) { dTab = tab.dataset.t; dIdx = 0; renderDetail(); return; }
     const th = e.target.closest('.thumb[data-k]');
-    if (th) {
-      if (th.dataset.g) { dTab = th.dataset.g; dIdx = +th.dataset.x; renderDetail(); $detail.querySelector('#dHero')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-      else openLightbox(+th.dataset.k);
-      return;
-    }
-    const lb = e.target.closest('[data-lb]');
-    if (lb && !heroSwiped) openLightbox(+lb.dataset.lb);
+    if (th) openLightbox(+th.dataset.k);
   });
 
-  // Deslizar a imagem principal troca de imagem; deslizar a partir da borda esquerda volta
-  let hx = null, hy = null, heroSwiped = false, edge = false;
-  $detail.addEventListener('touchstart', e => {
-    const t = e.touches[0]; hx = t.clientX; hy = t.clientY; heroSwiped = false;
-    edge = t.clientX < 28;
-  }, { passive: true });
+  // Deslizar a partir da borda esquerda volta para a coleção
+  let ex = null, ey = null;
+  $detail.addEventListener('touchstart', e => { const t = e.touches[0]; ex = t.clientX < 24 ? t.clientX : null; ey = t.clientY; }, { passive: true });
   $detail.addEventListener('touchend', e => {
-    if (hx === null) return;
-    const t = e.changedTouches[0], dx = t.clientX - hx, dy = t.clientY - hy; hx = null;
-    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    if (edge && dx > 70) { closeDetail(); return; }
-    if (!e.target.closest('#dHero') || dTab === 'inserts' || !dItem) return;
-    const grp = groups(dItem)[dTab];
-    const step = dTab === 'open' && !(new Set(dItem.wideIds || [])).has(grp[dIdx]?.id) ? 2 : 1;
-    const next = dIdx + (dx < 0 ? step : -step);
-    if (next >= 0 && next < grp.length) { dIdx = next; heroSwiped = true; renderDetail(); setTimeout(() => heroSwiped = false, 350); }
+    if (ex === null) return;
+    const t = e.changedTouches[0];
+    if (t.clientX - ex > 70 && Math.abs(t.clientY - ey) < 60) closeDetail();
+    ex = null;
   }, { passive: true });
 
   /* ---------- Tela cheia ---------- */
   function openLightbox(k) {
     if (!dFlat[k]) return;
-    $lbTrack.innerHTML = dFlat.map(x => `<div><img src="${esc(x.full || x.large)}" alt="" loading="lazy"></div>`).join('');
+    $lbTrack.innerHTML = dFlat.map(x => `<div><img src="${esc(x.large)}" alt="" loading="lazy"></div>`).join('');
     $lb.hidden = false;
     requestAnimationFrame(() => { $lbTrack.scrollLeft = k * $lbTrack.clientWidth; lbCaption(); });
   }
+  function closeLightbox() { $lb.hidden = true; $lbTrack.innerHTML = ''; }
   function lbCaption() {
     const k = Math.round($lbTrack.scrollLeft / Math.max(1, $lbTrack.clientWidth));
     const x = dFlat[k]; if (!x) return;
     $lbCap.textContent = `${x.comment || typeLabel(x)} · ${k + 1} de ${dFlat.length}`;
   }
   $lbTrack.addEventListener('scroll', lbCaption, { passive: true });
-  $('#lbClose').addEventListener('click', () => { $lb.hidden = true; $lbTrack.innerHTML = ''; });
+  $('#lbClose').addEventListener('click', closeLightbox);
 
   /* ---------- Início ---------- */
   setView(view);
-  // Completa discos já salvos que ainda não têm as imagens
-  collection.filter(it => !isLegacy(it) && it.images == null).slice(0, 10).forEach(it => enrich(it));
+  // Completa os discos salvos que ainda não têm as imagens; os demais vêm do aparelho
+  collection.filter(it => !isLegacy(it) && (it.images == null || it.imagesError)).slice(0, 10).forEach(it => enrich(it));
 })();
 </script>
 </body>
