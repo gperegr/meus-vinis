@@ -284,7 +284,7 @@
   .menu-item.strong { font-weight: 600; }
 
   /* A capa "respira" de leve nas primeiras vezes, para mostrar que dá para tocar */
-  @keyframes nudgeOpen { 0%, 100% { transform: translateZ(2px) rotateY(0deg); } 45% { transform: translateZ(2px) rotateY(-26deg); } }
+  @keyframes nudgeOpen { 0%, 100% { transform: translateZ(3px) rotateY(0deg); } 45% { transform: translateZ(3px) rotateY(-26deg); } }
   @keyframes nudgeSpin { 0%, 100% { transform: rotateY(0deg); } 45% { transform: rotateY(-20deg); } }
   .stage.nudge-open .door { animation: nudgeOpen 1.2s ease-in-out; }
   .stage.nudge-spin .spin { animation: nudgeSpin 1.2s ease-in-out; }
@@ -312,11 +312,10 @@
   }
   .stage.is-open .mover { transform: translateX(calc(var(--S) * .5)) translateY(calc(var(--S) * .06)) scale(var(--k)); }
   .stage .vinyl {
-    z-index: 1 !important;
-    left: calc(var(--S) * var(--cx)); top: calc(var(--S) * var(--cy)); width: calc(var(--S) * var(--w));
+    left: calc(var(--S) * var(--cx));
+    transform: translateZ(calc(var(--i) * -0.6px)); top: calc(var(--S) * var(--cy)); width: calc(var(--S) * var(--w));
     transition: left .75s cubic-bezier(.3,.7,.2,1), top .75s cubic-bezier(.3,.7,.2,1);
   }
-  .stage.is-back .vinyl { left: calc(var(--S) * var(--bx)); }
   .stage.is-open .vinyl { left: calc(var(--S) * var(--ox)); top: calc(var(--S) * var(--oy)); transition-delay: .5s; }
   .spin {
     position: absolute; inset: 0; z-index: 2; transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
@@ -324,8 +323,8 @@
   }
   .stage.dragging .spin { transition: none; }
   .base, .door { position: absolute; inset: 0; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
-  .door { transform-origin: 0 50%; transform: translateZ(2px) rotateY(0deg); transition: transform 1s cubic-bezier(.3,.7,.2,1); }
-  .stage.is-open .door { transform: translateZ(2px) rotateY(-180deg); }
+  .door { transform-origin: 0 50%; transform: translateZ(3px) rotateY(0deg); transition: transform 1s cubic-bezier(.3,.7,.2,1); }
+  .stage.is-open .door { transform: translateZ(3px) rotateY(-180deg); }
   .face {
     position: absolute; inset: 0; overflow: hidden; border-radius: 2px;
     backface-visibility: hidden; -webkit-backface-visibility: hidden;
@@ -336,12 +335,12 @@
   .face.ph { background: linear-gradient(135deg, hsl(var(--h) 38% 62%), hsl(var(--h) 32% 26%)); }
   .face.ph img { display: none; }
   .face.ph::after { content: attr(data-ini); position: absolute; inset: 0; display: grid; place-items: center; font-size: 3em; font-weight: 700; color: rgba(255,255,255,.55); }
-  .face.back-out { transform: rotateY(180deg); }
-  .face.in-right { transform: translateZ(1px); box-shadow: none; }
+  .face.back-out { transform: translateZ(-3px) rotateY(180deg); }
+  .face.in-right { transform: translateZ(2px); box-shadow: none; }
   .face.in-left { transform: rotateY(180deg); box-shadow: none; }
   .face.cardboard { display: flex; flex-direction: column; justify-content: flex-end; padding: 18px; color: rgba(255,255,255,.55); font-size: 13px; }
   .face.cardboard b { color: rgba(255,255,255,.8); font-size: 15px; font-weight: 600; }
-  .gf-shadow { position: absolute; top: 0; bottom: 0; left: 0; width: 30px; margin-left: -15px; background: linear-gradient(90deg, transparent, rgba(0,0,0,.35), transparent); opacity: 0; transition: opacity .5s .4s; pointer-events: none; transform: translateZ(3px); }
+  .gf-shadow { position: absolute; top: 0; bottom: 0; left: 0; width: 30px; margin-left: -15px; background: linear-gradient(90deg, transparent, rgba(0,0,0,.35), transparent); opacity: 0; transition: opacity .5s .4s; pointer-events: none; transform: translateZ(4px); }
   .stage.is-open .gf-shadow { opacity: 1; }
 
   .stage.static { cursor: default; }
@@ -1282,8 +1281,8 @@
     const frontFb = front.id === 'cover' ? it.coverFallback : it.cover;
     return `<div class="stage" id="dStage" role="button" aria-label="Capa do disco">
       <div class="mover">
-        ${vin}
         <div class="spin">
+          ${vin}
           <div class="base">
             ${back ? `<div class="face back-out">${imgTag(back.large)}</div>`
                    : `<div class="face back-out cardboard"><b>${esc(it.title)}</b>${esc(it.artist)}</div>`}
