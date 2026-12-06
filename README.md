@@ -2,7 +2,11 @@
 
 Catálogo pessoal de discos de vinil, feito para o iPhone em tela cheia.
 
-- Grade e Cover Flow, com o disco saindo um pouco da capa
+- Visual minimalista: barra superior com ícones, título que encolhe ao rolar e busca que só aparece quando você toca na lupa
+- Grade só com capas (ou com título, artista e ano, pelo botão no topo) e Cover Flow; na grade, o disco sai aos poucos da capa conforme ela passa pelo meio da tela
+- Fundo tirado da própria capa na tela do disco e no Cover Flow
+- Tela do disco com capa grande, texto pequeno e ações (Spotify, tela cheia, remover) no menu de três pontinhos
+- Fonte [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) (SIL OFL 1.1), incluída em `fonts/`
 - Capa em 3D na tela de detalhe: toque para abrir a capa dupla (os discos saem dos bolsos) ou para girar até o verso; arraste para o lado para girar
 - Faixa com encartes e mídia, com visualização em tela cheia
 - Busca no MusicBrainz aceitando álbum e artista misturados, em qualquer ordem, com os resultados agrupados por álbum e as edições abaixo de cada um; filtro "Só vinil"

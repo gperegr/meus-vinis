@@ -1,9 +1,10 @@
 // Meus Vinis: cache local de imagens, dados e do próprio app
-const VERSAO = 'v5';
+const VERSAO = 'v6';
 const APP = 'app-' + VERSAO;
 const IMAGENS = 'imagens-v1';
 const DADOS = 'dados-v1';
-const ARQUIVOS_APP = ['./', './index.html', './icon.png', './zxing.min.js'];
+const ARQUIVOS_APP = ['./', './index.html', './icon.png', './zxing.min.js',
+  './fonts/instrument-sans-latin-wght-normal.woff2', './fonts/instrument-sans-latin-ext-wght-normal.woff2'];
 
 const DIA = 24 * 60 * 60 * 1000;
 const VALIDADE_BUSCA = 3 * DIA;      // respostas de busca do MusicBrainz
