@@ -61,6 +61,28 @@
   .search input::placeholder, .filter input::placeholder { color: var(--muted); }
   input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; }
   .clear { width: 22px; height: 22px; border-radius: 50%; background: var(--line); color: var(--muted); font-size: 14px; line-height: 22px; text-align: center; flex-shrink: 0; }
+  .scan-btn { width: 34px; height: 34px; margin-right: -8px; display: grid; place-items: center; color: var(--text); flex-shrink: 0; border-radius: 8px; }
+  .scan-btn:active { background: var(--line); }
+
+  /* ---------- Leitor de código de barras ---------- */
+  .scanner { position: fixed; inset: 0; z-index: 85; background: #000; color: #fff; }
+  .scanner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .scan-frame {
+    position: absolute; left: 50%; top: 44%; width: min(80vw, 340px); height: min(42vw, 170px);
+    transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.92); border-radius: 14px;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,.5); overflow: hidden;
+  }
+  .scan-frame::after {
+    content: ''; position: absolute; left: 6%; right: 6%; height: 2px; top: 50%;
+    background: rgba(255,90,90,.9); box-shadow: 0 0 10px rgba(255,90,90,.9);
+    animation: scanline 1.8s ease-in-out infinite alternate;
+  }
+  @keyframes scanline { from { top: 18%; } to { top: 82%; } }
+  .scan-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: calc(var(--sat) + 6px) 16px 0 20px; }
+  .scan-top b { font-size: 17px; font-weight: 600; }
+  .scan-top button { color: #fff; font-size: 16px; font-weight: 500; padding: 6px; }
+  .scan-msg { position: absolute; left: 0; right: 0; top: calc(44% + min(21vw, 85px) + 22px); text-align: center; font-size: 15px; padding: 0 32px; line-height: 1.4; }
+  .scan-sub { position: absolute; left: 0; right: 0; bottom: calc(var(--sab) + 28px); text-align: center; font-size: 12px; color: rgba(255,255,255,.65); padding: 0 32px; line-height: 1.45; }
   .filter { margin-top: 6px; border-bottom: 1px solid var(--line); }
   .filter input { width: 100%; padding: 12px 2px 10px; }
 
@@ -288,8 +310,11 @@
     </div>
     <div class="search">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5.25" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-      <input id="q" type="search" placeholder="Álbum e artista, ex.: kind of blue miles davis" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <input id="q" type="search" placeholder="Álbum e artista, ou código de barras" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
       <button class="clear" id="qClear" hidden aria-label="Limpar">×</button>
+      <button class="scan-btn" id="scanBtn" aria-label="Ler código de barras">
+        <svg width="22" height="18" viewBox="0 0 22 18" fill="none" aria-hidden="true"><path d="M1 5V2.5A1.5 1.5 0 0 1 2.5 1H5M17 1h2.5A1.5 1.5 0 0 1 21 2.5V5M21 13v2.5a1.5 1.5 0 0 1-1.5 1.5H17M5 17H2.5A1.5 1.5 0 0 1 1 15.5V13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5.5 5v8M8 5v8M11 5v8M14.5 5v8M16.5 5v8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </button>
     </div>
     <div class="filter"><input id="filter" type="search" placeholder="Filtrar minha coleção" autocomplete="off"></div>
   </header>
@@ -319,6 +344,14 @@
 <div class="lightbox" id="lightbox" hidden>
   <div class="lb-top"><span id="lbCap"></span><button id="lbClose">Fechar</button></div>
   <div class="lb-track" id="lbTrack"></div>
+</div>
+
+<div class="scanner" id="scanner" hidden>
+  <video id="scanVideo" playsinline muted autoplay></video>
+  <div class="scan-frame"></div>
+  <div class="scan-top"><b>Ler código de barras</b><button id="scanClose">Cancelar</button></div>
+  <p class="scan-msg" id="scanMsg">Aponte para o código de barras do disco</p>
+  <p class="scan-sub">Discos antigos, de antes dos anos 80, costumam não ter código. Nesses casos, busque pelo nome.</p>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -541,6 +574,7 @@
   $cfSlider.addEventListener('input', () => { current = +$cfSlider.value; layoutCF(); });
   document.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+    if (!$scanner.hidden) { if (e.key === 'Escape') closeScanner(); return; }
     if (!$lb.hidden) { if (e.key === 'Escape') closeLightbox(); return; }
     if ($detail.classList.contains('open')) {
       if (e.key === 'Escape') closeDetail();
@@ -632,7 +666,137 @@
     return out.slice(0, 20);
   }
 
+  /* ---------- Código de barras ---------- */
+  const onlyDigits = s => String(s).replace(/[\s-]/g, '');
+  const isBarcode = s => /^\d{8,14}$/.test(onlyDigits(s));
+  // UPC-A (12 dígitos) e EAN-13 com zero na frente são o mesmo código; procura os dois
+  function barcodeVariants(c) {
+    const v = new Set([c]);
+    if (c.length === 13 && c[0] === '0') v.add(c.slice(1));
+    if (c.length === 12) v.add('0' + c);
+    return [...v];
+  }
+  async function searchBarcode(code, auto) {
+    const seq = ++searchSeq;
+    $results.hidden = false;
+    $resStatus.textContent = `Procurando o código ${code}…`;
+    try {
+      const q = '(' + barcodeVariants(code).map(v => 'barcode:' + v).join(' OR ') + ')';
+      const rels = await runSearch(q, false);
+      if (seq !== searchSeq) return;
+      if (!rels.length) {
+        groupsFound = []; openGroup = -1; renderResults();
+        $resStatus.textContent = `Código ${code} não encontrado. Busque pelo nome do álbum.`;
+        if (auto) toast('Código não encontrado');
+        return;
+      }
+      if (auto && rels.length === 1) {
+        const existing = collection.find(a => a.id === rels[0].id);
+        if (existing) {
+          $q.value = ''; $qClear.hidden = true; closeResults();
+          toast('Esse disco já está na coleção');
+          openDetail(existing.id);
+          return;
+        }
+        addRelease(rels[0]);
+        return;
+      }
+      groupsFound = groupReleases(rels);
+      openGroup = 0;
+      $resStatus.textContent = `Código ${code}: ${rels.length} ${rels.length === 1 ? 'edição' : 'edições'}`;
+      renderResults();
+    } catch (e) {
+      if (seq !== searchSeq) return;
+      $resStatus.textContent = 'Erro ao buscar. Verifique sua conexão.';
+    }
+  }
+
+  const $scanner = $('#scanner'), $scanVideo = $('#scanVideo'), $scanMsg = $('#scanMsg');
+  let scanSession = null, scanDone = false;
+  let zxingLoad = null;
+  function loadZXing() {
+    if (window.ZXing) return Promise.resolve(window.ZXing);
+    if (!zxingLoad) zxingLoad = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'zxing.min.js';
+      s.onload = () => res(window.ZXing);
+      s.onerror = () => { zxingLoad = null; rej(new Error('zxing')); };
+      document.head.appendChild(s);
+    });
+    return zxingLoad;
+  }
+  const CAMERA = { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
+
+  // Leitor nativo do navegador, quando existir (Chrome/Android)
+  async function nativeScan() {
+    const stream = await navigator.mediaDevices.getUserMedia(CAMERA);
+    $scanVideo.srcObject = stream;
+    await $scanVideo.play().catch(() => {});
+    const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+    let alive = true;
+    (async () => {
+      while (alive) {
+        try { const r = await det.detect($scanVideo); if (r.length) { onCode(r[0].rawValue); return; } } catch (e) { /* quadro ainda não pronto */ }
+        await sleep(120);
+      }
+    })();
+    return { stop() { alive = false; stream.getTracks().forEach(t => t.stop()); $scanVideo.srcObject = null; } };
+  }
+  // ZXing, incluído no app, para o Safari do iPhone
+  async function zxingScan() {
+    const Z = await loadZXing();
+    const hints = new Map();
+    hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]);
+    hints.set(Z.DecodeHintType.TRY_HARDER, true);
+    const reader = new Z.BrowserMultiFormatReader(hints, 250);
+    await reader.decodeFromConstraints(CAMERA, $scanVideo, res => { if (res) onCode(res.getText()); });
+    return { stop() { try { reader.reset(); } catch (e) { /* já parado */ } } };
+  }
+
+  async function openScanner() {
+    if (!navigator.mediaDevices?.getUserMedia) { toast('A câmera não está disponível aqui'); return; }
+    scanDone = false;
+    $scanMsg.textContent = 'Aponte para o código de barras do disco';
+    $scanner.hidden = false;
+    document.body.classList.add('lock');
+    setTheme('#000000');
+    try {
+      let native = false;
+      if ('BarcodeDetector' in window) {
+        try { native = (await BarcodeDetector.getSupportedFormats()).includes('ean_13'); } catch (e) { native = false; }
+      }
+      const session = native ? await nativeScan() : await zxingScan();
+      if ($scanner.hidden) { session.stop(); return; } // cancelado enquanto a câmera abria
+      scanSession = session;
+    } catch (e) {
+      closeScanner();
+      toast(e && e.name === 'NotAllowedError' ? 'Permita o acesso à câmera para ler o código' : 'Não foi possível abrir a câmera');
+    }
+  }
+  function closeScanner() {
+    if (scanSession) { scanSession.stop(); scanSession = null; }
+    $scanner.hidden = true;
+    if (!$detail.classList.contains('open')) { document.body.classList.remove('lock'); setTheme(view === 'cf' ? DARK : LIGHT); }
+  }
+  function onCode(raw) {
+    if (scanDone) return;
+    const code = onlyDigits(raw);
+    if (!isBarcode(code)) return;
+    scanDone = true;
+    if (navigator.vibrate) navigator.vibrate(40);
+    $scanMsg.textContent = `Código ${code}`;
+    setTimeout(() => {
+      closeScanner();
+      $q.value = code; $qClear.hidden = false;
+      clearTimeout(searchTimer);
+      searchBarcode(code, true);
+    }, 250);
+  }
+  $('#scanBtn').addEventListener('click', openScanner);
+  $('#scanClose').addEventListener('click', closeScanner);
+
   async function search(term) {
+    if (isBarcode(term)) return searchBarcode(onlyDigits(term), false);
     const seq = ++searchSeq;
     $results.hidden = false;
     $resStatus.textContent = 'Buscando…';
