@@ -327,6 +327,33 @@
   /* Capa voando da grade até a tela do disco */
   .fly { position: fixed; z-index: 55; background: #2A2724 center / cover no-repeat; transform-origin: 0 0; box-shadow: 0 10px 30px rgba(0,0,0,.5); pointer-events: none; border-radius: 2px; }
 
+  /* Conta */
+  .acct-btn { position: relative; }
+  .acct-btn img { width: 27px; height: 27px; border-radius: 50%; object-fit: cover; display: block; }
+  .acct-btn.err::after { content: ''; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); border: 2px solid var(--bg); }
+  .acct-hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 26px 6px 6px; }
+  .acct-hero .av { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--line); display: grid; place-items: center; color: var(--muted); }
+  .acct-hero h2 { font-size: 21px; font-weight: 600; letter-spacing: -.3px; margin-top: 16px; }
+  .acct-hero p { font-size: 14px; color: var(--muted); line-height: 1.5; margin-top: 6px; max-width: 320px; }
+  .btn-main { display: block; width: 100%; padding: 14px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 600; margin-top: 22px; }
+  .btn-main:disabled { opacity: .55; }
+  .btn-line { display: block; width: 100%; padding: 13px; border-radius: 14px; border: 1px solid var(--line); font-size: 16px; margin-top: 10px; }
+  .btn-line.danger { color: var(--danger); }
+  .acct-err { text-align: left; background: color-mix(in srgb, var(--danger) 10%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5; margin-top: 18px; }
+  .acct-err b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .acct-rows { margin-top: 22px; }
+  .acct-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: #34C759; }
+  .acct-dot.warn { background: #FF9F0A; } .acct-dot.bad { background: var(--danger); }
+
+  /* Convite para ligar a sincronização */
+  .invite { margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+  .invite p { font-size: 14px; line-height: 1.45; }
+  .invite p b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .invite .row { display: flex; gap: 8px; margin-top: 12px; }
+  .invite button { font-size: 14px; padding: 8px 14px; border-radius: 18px; }
+  .invite .yes { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .invite .no { color: var(--muted); }
+
   /* Estatísticas */
   .stats .sheet-bar { justify-content: space-between; }
   .stats .sheet-bar b { font-size: 20px; font-weight: 600; letter-spacing: -.3px; }
@@ -460,6 +487,7 @@
         <button data-v="cf" aria-label="Cover Flow"><svg width="20" height="16" viewBox="0 0 20 16" fill="none" aria-hidden="true"><rect x="6.5" y="2" width="7" height="12" rx="1.3" stroke="currentColor" stroke-width="1.5"/><path d="M4 4.2L1.2 5v6l2.8.8M16 4.2l2.8.8v6l-2.8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <button class="icon-btn" id="orgBtn" aria-label="Organizar"><svg width="18" height="16" viewBox="0 0 18 16" fill="none" aria-hidden="true"><path d="M1.5 2.5h15M1.5 8h10M1.5 13.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+      <button class="icon-btn acct-btn" id="acctBtn" aria-label="Conta e sincronização"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="7" r="3.6" stroke="currentColor" stroke-width="1.6"/><path d="M3 17.5c1.2-3.2 3.9-5 7-5s5.8 1.8 7 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
       <button class="icon-btn" id="searchBtn" aria-label="Buscar"><svg width="19" height="19" viewBox="0 0 19 19" fill="none" aria-hidden="true"><circle cx="8.2" cy="8.2" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
     </div>
   </div>
@@ -475,6 +503,10 @@
       <button data-l="wish">Desejos<span id="cntWish"></span></button>
     </div>
   </header>
+  <div class="invite" id="invite" hidden>
+    <p><b>Não perca a sua coleção</b>Ligue a sincronização para ver os seus discos no iPhone e no computador, com o login do Google.</p>
+    <div class="row"><button class="yes" id="inviteYes">Ligar</button><button class="no" id="inviteNo">Agora não</button></div>
+  </div>
 
   <main>
     <div class="grid" id="grid"></div>
@@ -599,6 +631,10 @@
   const SYNC_KEY = 'catalogo-vinis-sync', HASH_KEY = 'catalogo-vinis-sync-hash';
   const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
   let fb = null, fbUser = null, syncTimer = 0, applyingRemote = false, unsubRemote = null;
+  // Estado mostrado na tela de Conta
+  const LAST_KEY = 'catalogo-vinis-sync-ultima';
+  let syncState = 'off', syncErr = null, loginBusy = false, writeFailed = false;
+  const remoteDocs = new Map();
   const loadHash = () => { try { return JSON.parse(localStorage.getItem(HASH_KEY) || '{}'); } catch (e) { return {}; } };
   let syncHash = loadHash();
   const fbConfig = () => (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) ? window.FIREBASE_CONFIG : null;
@@ -621,8 +657,34 @@
     auth.getRedirectResult(au).catch(() => {});
     return fb;
   }
+  const isStandalone = () => window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  // Explica cada problema conhecido e o que fazer
+  function explainError(e) {
+    const code = (e && (e.code || e.name)) || '';
+    const msg = String(e && e.message || '');
+    if (code === 'auth/unauthorized-domain') return ['Endereço não autorizado', 'No Firebase, vá em Authentication › Configurações › Domínios autorizados e adicione gperegr.github.io.'];
+    if (code === 'auth/operation-not-allowed') return ['Login com Google desligado', 'No Firebase, vá em Authentication › Método de login › Google e ative.'];
+    if (code === 'auth/network-request-failed' || code === 'unavailable' || !navigator.onLine) return ['Sem conexão', 'Verifique a internet e tente de novo. Seus discos continuam salvos neste aparelho.'];
+    if (code === 'auth/popup-blocked') return ['A janela do Google foi bloqueada', 'Toque em "Entrar com Google" de novo. Se continuar, permita janelas pop-up para este site nos ajustes do navegador.'];
+    if (code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported' || (isStandalone() && /popup|redirect|storage/i.test(code)))
+      return ['O login não abriu no app instalado', 'Feche e abra o app e tente de novo. Se não funcionar, use o Meus Vinis direto no Safari (gperegr.github.io/meus-vinis), onde o login do Google funciona.'];
+    if (code === 'auth/too-many-requests') return ['Muitas tentativas', 'Espere alguns minutos e tente de novo.'];
+    if (code === 'auth/user-disabled') return ['Conta desativada', 'Esta conta foi desativada no Firebase. Use outra conta Google.'];
+    if (code === 'permission-denied' || /permission/i.test(msg)) return ['O Firebase recusou a gravação', 'No Firebase, abra Firestore Database › Regras, cole as regras do Meus Vinis e toque em Publicar.'];
+    if (code === 'not-found' || code === 'failed-precondition' || /database.*(not exist|not found)/i.test(msg)) return ['Banco de dados não encontrado', 'No Firebase, abra Firestore Database e toque em Criar banco de dados.'];
+    if (code === 'resource-exhausted') return ['Limite gratuito atingido', 'O plano gratuito do Firebase chegou ao limite de hoje. A sincronização volta amanhã.'];
+    return ['Não foi possível sincronizar', (code ? `Código: ${code}. ` : '') + 'Tente de novo em instantes.'];
+  }
+  function setSyncError(e, isWrite) {
+    console.error(e);
+    if (isWrite) writeFailed = true;
+    syncState = 'error'; syncErr = explainError(e);
+    refreshAccount();
+    if (!document.getElementById('acct')) toast('Problema na sincronização. Toque no ícone da conta.');
+  }
   async function signIn() {
     if (!fbConfig()) { toast('A sincronização ainda não foi configurada'); return; }
+    loginBusy = true; syncErr = null; refreshAccount();
     try {
       const f = await loadFirebase();
       localStorage.setItem(SYNC_KEY, '1');
@@ -632,27 +694,43 @@
       catch (e) {
         // Se a janela de login não puder abrir (alguns modos de tela cheia), tenta pelo redirecionamento
         if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code)) await f.A.signInWithRedirect(f.auth, prov);
-        else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') throw e;
+        else if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') { if (!fbUser) localStorage.removeItem(SYNC_KEY); }
+        else throw e;
       }
-    } catch (e) { console.error(e); toast('Não foi possível entrar com o Google'); }
+    } catch (e) {
+      if (!fbUser) localStorage.removeItem(SYNC_KEY);
+      syncErr = explainError(e); console.error(e);
+    }
+    loginBusy = false; refreshAccount();
   }
   async function signOutSync() {
     if (unsubRemote) { unsubRemote(); unsubRemote = null; }
     if (fb) await fb.A.signOut(fb.auth).catch(() => {});
-    localStorage.removeItem(SYNC_KEY);
+    localStorage.removeItem(SYNC_KEY); localStorage.removeItem(LAST_KEY);
     syncHash = {}; localStorage.removeItem(HASH_KEY);
+    remoteDocs.clear(); syncState = 'off'; syncErr = null; writeFailed = false;
+    refreshAccount();
     toast('Sincronização desligada. Seus discos continuam neste aparelho.');
+  }
+  function markSynced() {
+    localStorage.setItem(LAST_KEY, String(Date.now()));
+    syncState = 'ok'; syncErr = null;
+    refreshAccount();
   }
   function onUser(u) {
     fbUser = u;
     if (unsubRemote) { unsubRemote(); unsubRemote = null; }
-    if (!u) return;
+    remoteDocs.clear();
+    if (!u) { syncState = 'off'; refreshAccount(); return; }
+    syncState = 'syncing'; refreshAccount();
     const F = fb.F;
     let first = true;
     unsubRemote = F.onSnapshot(F.collection(fb.db, 'users', u.uid, 'discos'), snap => {
       applyRemote(snap);
+      // Ler da nuvem deu certo, mas um erro de gravação só some quando uma gravação funcionar
+      if (writeFailed) refreshAccount(); else markSynced();
       if (first) { first = false; queuePush(0); toast('Coleção sincronizada'); }
-    }, err => { console.error(err); toast('Erro na sincronização'); });
+    }, setSyncError);
   }
   function applyRemote(snap) {
     const local = new Map();
@@ -662,6 +740,7 @@
     snap.docChanges().forEach(ch => {
       if (ch.type === 'removed') return;
       const d = ch.doc.data(), id = d.id || ch.doc.id, cur = local.get(id);
+      remoteDocs.set(id, !d.deleted);
       if (cur && (cur[1].u || 0) >= (d.u || 0)) return; // a versão daqui é igual ou mais nova
       if (cur) { if (cur[0] === 'col') collection = collection.filter(x => x.id !== id); else wishlist = wishlist.filter(x => x.id !== id); }
       if (d.deleted) { delete syncHash[id]; changed = true; return; }
@@ -699,22 +778,112 @@
       delete next[id]; n++;
     }
     if (!n) return;
+    syncState = 'syncing'; refreshAccount();
     try {
       await batch.commit();
       syncHash = next;
       localStorage.setItem(HASH_KEY, JSON.stringify(syncHash));
       saveLocal();
+      writeFailed = false;
+      markSynced();
       if (n >= 400) queuePush(300);
-    } catch (e) { console.error(e); queuePush(20000); }
+    } catch (e) { setSyncError(e, true); queuePush(20000); }
   }
-  function syncMenu() {
-    if (!fbConfig()) { toast('A sincronização ainda não foi configurada'); return; }
-    if (!fbUser) { signIn(); return; }
-    actionSheet([
-      { title: `Sincronizando com ${fbUser.email || 'sua conta Google'}`, items: [{ act: 'syncnow', label: 'Sincronizar agora' }, { act: 'signout', label: 'Desligar sincronização', cls: 'danger' }] },
-      { items: [{ act: 'cancel', label: 'Fechar', cls: 'strong' }] }
-    ], act => { if (act === 'syncnow') { pushChanges(); toast('Sincronizando…'); } if (act === 'signout') signOutSync(); }, view === 'cf');
+  /* ---------- Tela de Conta ---------- */
+  function ago(t) {
+    if (!t) return '';
+    const m = Math.floor((Date.now() - t) / 60000);
+    if (m < 1) return 'agora há pouco';
+    if (m < 60) return `há ${m} min`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `há ${h} h`;
+    return `há ${Math.floor(h / 24)} ${Math.floor(h / 24) === 1 ? 'dia' : 'dias'}`;
   }
+  const userIcon = (size) => `<svg width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="7" r="3.6" stroke="currentColor" stroke-width="1.4"/><path d="M3 17.5c1.2-3.2 3.9-5 7-5s5.8 1.8 7 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+  function updateAcctBtn() {
+    const btn = $('#acctBtn'); if (!btn) return;
+    btn.classList.toggle('err', syncState === 'error');
+    btn.innerHTML = fbUser && fbUser.photoURL
+      ? `<img src="${esc(fbUser.photoURL)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(''))">`
+      : userIcon(20);
+    btn.setAttribute('aria-label', fbUser ? 'Conta: sincronização ligada' : 'Conta e sincronização');
+  }
+  function accountHTML() {
+    const err = syncErr ? `<div class="acct-err"><b>${esc(syncErr[0])}</b>${esc(syncErr[1])}</div>` : '';
+    if (!fbConfig()) return `<div class="acct-hero"><div class="av">${userIcon(40)}</div><h2>Sincronização indisponível</h2><p>O projeto do Firebase ainda não foi configurado neste app.</p></div>`;
+    if (!fbUser) return `<div class="acct-hero">
+        <div class="av">${userIcon(40)}</div>
+        <h2>Sua coleção em todos os aparelhos</h2>
+        <p>Entre com a sua conta Google para ver os mesmos discos no iPhone e no computador. Tudo continua funcionando sem internet e sincroniza quando a conexão voltar.</p>
+      </div>
+      ${err}
+      <button class="btn-main" id="acctLogin" ${loginBusy ? 'disabled' : ''}>${loginBusy ? 'Abrindo o Google…' : 'Entrar com Google'}</button>`;
+    const last = +localStorage.getItem(LAST_KEY) || 0;
+    const cloud = [...remoteDocs.values()].filter(Boolean).length;
+    const state = !navigator.onLine ? ['warn', 'Sem internet. Sincroniza quando a conexão voltar.']
+      : syncState === 'error' ? ['bad', 'Com problema']
+      : syncState === 'syncing' ? ['warn', 'Sincronizando…']
+      : ['', last ? `Sincronizado ${ago(last)}` : 'Sincronizado'];
+    return `<div class="acct-hero">
+        ${fbUser.photoURL ? `<img class="av" src="${esc(fbUser.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<div class="av">${userIcon(40)}</div>`}
+        <h2>${esc(fbUser.displayName || 'Sua conta')}</h2>
+        <p>${esc(fbUser.email || '')}</p>
+      </div>
+      ${err}
+      <div class="acct-rows">
+        <div class="st-line"><span><i class="acct-dot ${state[0]}"></i>${esc(state[1])}</span><span></span></div>
+        <div class="st-line"><span>Discos na nuvem</span><span>${cloud}</span></div>
+        <div class="st-line"><span>Neste aparelho</span><span>${collection.length + wishlist.length}</span></div>
+      </div>
+      <button class="btn-main" id="acctNow">Sincronizar agora</button>
+      <button class="btn-line danger" id="acctOut">Sair</button>`;
+  }
+  function openAccount() {
+    document.getElementById('acct')?.remove();
+    const el = document.createElement('div');
+    el.className = 'sheet stats'; el.id = 'acct';
+    el.innerHTML = `<div class="sheet-bar"><b>Conta</b><button class="sheet-cancel" data-close>Fechar</button></div><div class="sheet-body" id="acctBody">${accountHTML()}</div>`;
+    el.addEventListener('click', e => {
+      if (e.target.closest('[data-close]')) { closeAccount(); return; }
+      if (e.target.closest('#acctLogin')) { signIn(); return; }
+      if (e.target.closest('#acctNow')) {
+        if (!fbUser) return;
+        syncState = 'syncing'; refreshAccount();
+        if (writeFailed) { syncHash = {}; }   // reenvia tudo para testar a gravação de novo
+        queuePush(0);
+        setTimeout(() => { if (syncState === 'syncing') markSynced(); }, 4000);
+        return;
+      }
+      if (e.target.closest('#acctOut')) { if (confirm('Sair da conta? Seus discos continuam neste aparelho.')) signOutSync(); return; }
+    });
+    document.body.appendChild(el);
+    document.body.classList.add('lock');
+    if (fbConfig() && !fb && localStorage.getItem(SYNC_KEY)) loadFirebase().catch(setSyncError);
+  }
+  function closeAccount() {
+    document.getElementById('acct')?.remove();
+    if (!anyOverlay()) document.body.classList.remove('lock');
+  }
+  function refreshAccount() {
+    updateAcctBtn();
+    const body = document.getElementById('acctBody');
+    if (body) body.innerHTML = accountHTML();
+    maybeInvite();
+  }
+  $('#acctBtn').addEventListener('click', openAccount);
+  window.addEventListener('online', refreshAccount);
+  window.addEventListener('offline', refreshAccount);
+  setInterval(() => { if (document.getElementById('acct')) refreshAccount(); }, 30000);
+
+  // Convite único para ligar a sincronização, depois de 5 discos
+  const INVITE_KEY = 'catalogo-vinis-convite';
+  function maybeInvite() {
+    const show = !!fbConfig() && !fbUser && !localStorage.getItem(SYNC_KEY) && !localStorage.getItem(INVITE_KEY)
+      && collection.length + wishlist.length >= 5;
+    $('#invite').hidden = !show;
+  }
+  $('#inviteYes').addEventListener('click', () => { localStorage.setItem(INVITE_KEY, 'sim'); maybeInvite(); openAccount(); });
+  $('#inviteNo').addEventListener('click', () => { localStorage.setItem(INVITE_KEY, 'não'); maybeInvite(); });
   const activeList = () => mode === 'wish' ? wishlist : collection;
   const findItem = id => collection.find(a => a.id === id) || wishlist.find(a => a.id === id);
   const inWish = it => wishlist.includes(it);
@@ -865,6 +1034,7 @@
   function render() {
     const list = filtered();
     $('#cntCol').textContent = collection.length;
+    if (typeof maybeInvite === 'function') maybeInvite();
     $('#cntWish').textContent = wishlist.length;
     document.querySelectorAll('#lists button').forEach(b => b.classList.toggle('on', b.dataset.l === mode));
     const isEmpty = !list.length;
@@ -1006,7 +1176,7 @@
   $('#labelsBtn').addEventListener('click', () => setLabels(!showLabels));
 
   /* ---------- Painel de busca ---------- */
-  const anyOverlay = () => $detail.classList.contains('open') || !$sheet.hidden || !$scanner.hidden || !!document.getElementById('stats');
+  const anyOverlay = () => $detail.classList.contains('open') || !$sheet.hidden || !$scanner.hidden || !!document.getElementById('stats') || !!document.getElementById('acct');
   function openSheet() {
     $sheet.hidden = false;
     $('#onlineSec .sheet-h').textContent = mode === 'wish' ? 'Adicionar aos desejos' : 'Adicionar à coleção';
@@ -1076,6 +1246,7 @@
     const sheetA = document.getElementById('aSheet');
     if (sheetA) { if (e.key === 'Escape') sheetA.remove(); return; }
     if (document.getElementById('stats')) { if (e.key === 'Escape') closeStats(); return; }
+    if (document.getElementById('acct')) { if (e.key === 'Escape') closeAccount(); return; }
     if (!$scanner.hidden) { if (e.key === 'Escape') closeScanner(); return; }
     if (!$sheet.hidden) { if (e.key === 'Escape') closeSheet(); return; }
     if (!$lb.hidden) { if (e.key === 'Escape') closeLightbox(); return; }
@@ -2121,13 +2292,11 @@
       { title: 'Ordenar por', items: S.map(([k, l]) => ({ act: 's:' + k, label: l, check: sortBy === k })) },
       { title: 'Agrupar na grade', items: G.map(([k, l]) => ({ act: 'g:' + k, label: l, check: groupBy === k })) },
       { items: [{ act: 'stats', label: 'Estatísticas da coleção' },
-                { act: 'sync', label: fbUser ? 'Sincronização: ligada' : 'Sincronizar com Google' },
                 { act: 'discogs', label: dgToken() ? 'Discogs: conectado' : 'Conectar Discogs (código de barras)' }] },
       { items: [{ act: 'cancel', label: 'Fechar', cls: 'strong' }] }
     ], act => {
       if (act === 'stats') { openStats(); return; }
       if (act === 'discogs') { connectDiscogs(); return; }
-      if (act === 'sync') { syncMenu(); return; }
       const [kind, val] = act.split(':');
       if (kind === 's') { sortBy = val; localStorage.setItem(SORT_KEY, val); }
       if (kind === 'g') { groupBy = val; localStorage.setItem(GROUP_KEY, val); }
@@ -2236,7 +2405,8 @@
   /* ---------- Início ---------- */
   setLabels(showLabels);
   setView(view);
-  if (fbConfig() && localStorage.getItem(SYNC_KEY)) loadFirebase().catch(() => {});
+  updateAcctBtn();
+  if (fbConfig() && localStorage.getItem(SYNC_KEY)) loadFirebase().catch(setSyncError);
   window.addEventListener('resize', queueDiscs);
   // Completa os discos salvos que ainda não têm as imagens; os demais vêm do aparelho
   [...collection, ...wishlist].filter(it => !isLegacy(it) && (it.images == null || it.imagesError || !it.tracklist)).slice(0, 12).forEach(it => enrich(it));
