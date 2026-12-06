@@ -252,6 +252,8 @@
   .gf-shadow { position: absolute; top: 0; bottom: 0; left: 0; width: 30px; margin-left: -15px; background: linear-gradient(90deg, transparent, rgba(0,0,0,.35), transparent); opacity: 0; transition: opacity .5s .4s; pointer-events: none; transform: translateZ(3px); }
   .stage.is-open .gf-shadow { opacity: 1; }
 
+  .stage.static { cursor: default; }
+  .caption:empty, .d-hint:empty { display: none; }
   .caption { text-align: center; font-size: 12px; color: var(--muted); padding: 0 20px; min-height: 16px; }
   .d-hint { text-align: center; font-size: 12px; color: var(--muted); margin-top: 6px; opacity: .75; min-height: 15px; }
 
@@ -448,6 +450,12 @@
     const tracks = it.tracks ? it.tracks + ' faixas' : '';
     return [it.year, it.genre, formatSummary(it), tracks].filter(Boolean).join(' · ');
   }
+  const COUNTRY = { BR: 'Brasil', US: 'EUA', GB: 'Reino Unido', XE: 'Europa', XW: 'Mundial', JP: 'Japão', DE: 'Alemanha',
+    FR: 'França', IT: 'Itália', ES: 'Espanha', PT: 'Portugal', NL: 'Holanda', CA: 'Canadá', AR: 'Argentina', MX: 'México',
+    AU: 'Austrália', SE: 'Suécia', BE: 'Bélgica', CH: 'Suíça', AT: 'Áustria', DK: 'Dinamarca', NO: 'Noruega', FI: 'Finlândia',
+    IE: 'Irlanda', NZ: 'Nova Zelândia', ZA: 'África do Sul', KR: 'Coreia do Sul', CL: 'Chile', CO: 'Colômbia', UY: 'Uruguai',
+    PL: 'Polônia', CZ: 'Tchéquia', GR: 'Grécia', RU: 'Rússia', SU: 'União Soviética', XU: '', YU: 'Iugoslávia', TW: 'Taiwan', HK: 'Hong Kong' };
+  const countryName = c => c && c in COUNTRY ? COUNTRY[c] : (c || '');
   const spotifyUrl = it => 'https://open.spotify.com/search/' + encodeURIComponent(it.title + ' ' + it.artist);
 
   function imgTag(src, fb) {
@@ -524,9 +532,20 @@
       <div class="m">${esc(fullMeta(it))}</div>
       <div class="pills">
         <a class="pill" href="${spotifyUrl(it)}" target="_blank" rel="noopener">Spotify</a>
-        <button class="pill" data-open="${esc(it.id)}">Verso e encartes</button>
+        ${extraLabel(it) ? `<button class="pill" data-open="${esc(it.id)}">${extraLabel(it)}</button>` : ''}
         <button class="pill danger" data-remove="${esc(it.id)}">Remover</button>
       </div>`;
+  }
+
+  // Rótulo do botão do Cover Flow conforme o que o disco tem
+  function extraLabel(it) {
+    if (!it.images || !it.images.length) return '';
+    const g = groups(it);
+    if (g.open.length) return 'Abrir capa';
+    if (g.back.length && g.inserts.length) return 'Verso e encartes';
+    if (g.back.length) return 'Ver verso';
+    if (g.inserts.length) return 'Encartes';
+    return '';
   }
 
   function moveCF(step) {
@@ -824,7 +843,7 @@
   function edMeta(r) {
     const label = r['label-info']?.[0]?.label?.name || '';
     const fmt = formatSummary({ media: (r.media || []).map(m => ({ format: m.format || '' })) }) || (r.media || []).map(m => m.format).filter(Boolean)[0] || '';
-    return { l1: [(r.date || '').slice(0, 4) || 's/ data', r.country, fmt].filter(Boolean).join(' · '),
+    return { l1: [(r.date || '').slice(0, 4) || 's/ data', countryName(r.country), fmt].filter(Boolean).join(' · '),
              l2: [label, r['label-info']?.[0]?.['catalog-number'], r.disambiguation].filter(Boolean).join(' · ') };
   }
 
@@ -998,7 +1017,11 @@
     document.body.classList.add('lock');
     setTheme(DARK);
     if ((dItem.images == null || dItem.imagesError) && !isLegacy(dItem)) enrich(dItem);
-    if (showBack) setTimeout(() => { if (dInfo?.hasBack) spinTo(180); }, 520);
+    if (showBack) setTimeout(() => {
+      if (!dInfo || !dItem) return;
+      if (dInfo.hasOpen) { isOpen = true; applyStage(); }
+      else if (dInfo.hasBack) spinTo(180);
+    }, 520);
   }
   function closeDetail() {
     $detail.classList.remove('open');
@@ -1070,43 +1093,31 @@
     if (!keepState) { ry = 0; isOpen = false; }
     if (!dInfo.hasOpen) isOpen = false;
     dFlat = [...g.front, ...g.back, ...g.open, ...g.inserts, ...g.media, ...g.other];
-    const discs = discList(it);
 
-    let notice = '';
-    if (isLegacy(it)) notice = 'Este disco veio da busca antiga. Remova e adicione de novo para ver verso, capa aberta e encartes.';
-    else if (it.images == null) notice = 'Buscando verso, capa aberta e encartes…';
-    else if (it.imagesError) notice = 'Não foi possível buscar as imagens agora. Abra o disco de novo para tentar outra vez.';
-    else {
-      const miss = [['Verso', g.back], ['capa aberta', g.open], ['encartes', g.inserts]].filter(x => !x[1].length).map(x => x[0]);
-      if (miss.length) {
-        const txt = miss.length > 1 ? miss.slice(0, -1).join(', ') + ' e ' + miss[miss.length - 1] : miss[0];
-        notice = cap(txt) + (miss.length > 1 ? ' não estão disponíveis' : ' não está disponível') + ' para esta edição.';
-      }
-    }
-
-    const thumbs = dFlat.map((x, k) => {
-      const label = g.open.includes(x) ? 'Aberta' : (g.inserts.includes(x) && g.inserts.length > 1 ? typeLabel(x) + ' ' + (g.inserts.indexOf(x) + 1) : typeLabel(x));
-      return `<button class="thumb" data-k="${k}"><div class="tb"><img src="${esc(x.small)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></div><span>${esc(x.comment || label)}</span></button>`;
+    // Só o que existe de verdade: encartes, fotos dos discos e outras imagens
+    const extras = [...g.inserts, ...g.media, ...g.other];
+    const thumbs = extras.map(x => {
+      const k = dFlat.indexOf(x);
+      const many = g.inserts.length > 1 && g.inserts.includes(x);
+      const label = x.comment || (many ? typeLabel(x) + ' ' + (g.inserts.indexOf(x) + 1) : typeLabel(x));
+      return `<button class="thumb" data-k="${k}"><div class="tb"><img src="${esc(x.small)}" alt="" loading="lazy" onerror="this.closest('.thumb').remove()"></div><span>${esc(label)}</span></button>`;
     });
-    if (!g.media.length) discs.forEach((d, i) => {
-      const lab = d.small ? 'Compacto' : (discs.length > 1 ? 'Disco ' + (i + 1) : 'Disco');
-      thumbs.push(`<div class="thumb"><div class="tb disc">${vinylHTML(it, 0, d.small)}</div><span>${lab}</span></div>`);
-    });
+    const secTitle = g.inserts.length && (g.media.length || g.other.length) ? 'Encartes e mídia' : g.inserts.length ? 'Encartes' : 'Mídia';
+    const hasRealImages = (it.images || []).length > 0;
 
     $detail.innerHTML = `<div class="d-wrap">
       <div class="d-nav">
         <button class="back" id="dBack"><svg width="10" height="17" viewBox="0 0 10 17" fill="none"><path d="M8.5 1.5L2 8.5l6.5 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Coleção</button>
         <a class="pill" href="${spotifyUrl(it)}" target="_blank" rel="noopener">Abrir no Spotify</a>
       </div>
-      <div class="d-title"><h2>${esc(it.title)}</h2><div class="a">${esc(it.artist)}</div><div class="m">${esc([fullMeta(it), it.country, it.label].filter(Boolean).join(' · '))}</div></div>
+      <div class="d-title"><h2>${esc(it.title)}</h2><div class="a">${esc(it.artist)}</div><div class="m">${esc([fullMeta(it), countryName(it.country), it.label].filter(Boolean).join(' · '))}</div></div>
       ${stageHTML(it, g)}
       <div class="caption" id="dCap"></div>
       <div class="d-hint" id="dHint"></div>
-      <div class="sec-head"><b>Encartes e mídia</b><span>${thumbs.length} ${thumbs.length === 1 ? 'item' : 'itens'}</span></div>
-      <div class="strip" id="dStrip">${thumbs.join('')}</div>
-      ${notice ? `<div class="notice">${esc(notice)}</div>` : ''}
+      ${thumbs.length ? `<div class="sec-head"><b>${secTitle}</b><span>${thumbs.length} ${thumbs.length === 1 ? 'item' : 'itens'}</span></div>
+      <div class="strip" id="dStrip">${thumbs.join('')}</div>` : ''}
       <button class="remove" id="dRemove">Remover da coleção</button>
-      <p class="credit">Imagens do Cover Art Archive (MusicBrainz), quando disponíveis</p>
+      ${hasRealImages ? '<p class="credit">Imagens do Cover Art Archive (MusicBrainz)</p>' : ''}
     </div>`;
     bindStage();
     fitStage();
@@ -1129,18 +1140,21 @@
     st.classList.toggle('is-back', showingBack() && !isOpen);
     if (instant) requestAnimationFrame(() => requestAnimationFrame(() => st.classList.remove('dragging')));
     const capEl = $detail.querySelector('#dCap'), hintEl = $detail.querySelector('#dHint');
-    if (capEl) capEl.textContent = isOpen ? 'Capa aberta · arte interna' : showingBack() ? 'Verso' : 'Frente';
+    const { hasBack, hasOpen } = dInfo;
+    const interactive = hasBack || hasOpen;
+    st.classList.toggle('static', !interactive);
+    if (capEl) capEl.textContent = !interactive ? '' : isOpen ? 'Capa aberta' : showingBack() ? 'Verso' : 'Frente';
     if (hintEl) {
-      const { hasBack, hasOpen } = dInfo;
-      hintEl.textContent = isOpen ? 'Toque para fechar'
+      hintEl.textContent = !interactive ? ''
+        : isOpen ? 'Toque para fechar'
         : hasOpen && hasBack ? (showingBack() ? 'Toque para voltar à frente' : 'Toque para abrir · arraste para girar')
         : hasOpen ? 'Toque para abrir'
-        : hasBack ? 'Toque ou arraste para girar' : '';
+        : 'Toque ou arraste para ver o verso';
     }
   }
   function spinTo(deg) { ry = deg; applyStage(); }
   function spinBy(delta) {
-    if (isOpen || !dInfo?.hasBack) return wiggle();
+    if (isOpen || !dInfo?.hasBack) return;
     ry += delta; applyStage();
   }
   function wiggle() {
@@ -1155,8 +1169,7 @@
       if (showingBack()) { ry = Math.round(ry / 360) * 360; applyStage(); return; }
       isOpen = true; applyStage(); return;
     }
-    if (dInfo.hasBack) { ry += showingBack() ? -180 : 180; applyStage(); return; }
-    wiggle();
+    if (dInfo.hasBack) { ry += showingBack() ? -180 : 180; applyStage(); }
   }
 
   // Toque abre ou gira; arrastar para o lado gira a capa com o dedo
@@ -1165,7 +1178,7 @@
     let sx = null, sy = null, start = 0, dragging = false;
     st.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; start = ry; dragging = false; });
     st.addEventListener('pointermove', e => {
-      if (sx === null || isOpen) return;
+      if (sx === null || isOpen || !dInfo.hasBack) return;
       const dx = e.clientX - sx, dy = e.clientY - sy;
       if (!dragging && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { dragging = true; st.classList.add('dragging'); try { st.setPointerCapture(e.pointerId); } catch (_) {} }
       if (dragging) {
