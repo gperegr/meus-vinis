@@ -28,7 +28,7 @@
     --sat: max(env(safe-area-inset-top), 12px);
     --sab: max(env(safe-area-inset-bottom), 16px);
   }
-  html.dark, body.dark, .detail, .lightbox {
+  html.dark, body.dark, .detail, .lightbox, .menu.dark {
     --bg: #0D0D0D; --surface: #1A1A1A; --text: #F2F2F2; --muted: #8D8D8D;
     --line: #303030; --accent: #F2F2F2; --on-accent: #0D0D0D;
   }
@@ -170,7 +170,7 @@
     position: absolute; border-radius: 50%; aspect-ratio: 1;
     background:
       conic-gradient(from 20deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,.14) 28deg, rgba(255,255,255,0) 62deg, rgba(255,255,255,0) 180deg, rgba(255,255,255,.14) 208deg, rgba(255,255,255,0) 242deg),
-      repeating-radial-gradient(circle at 50% 50%, #161616 0 1.3px, #0b0b0b 1.3px 2.6px);
+      repeating-radial-gradient(circle at 50% 50%, var(--g1, #161616) 0 1.3px, var(--g2, #0b0b0b) 1.3px 2.6px);
     box-shadow: 0 4px 14px rgba(0,0,0,.28);
   }
   .vinyl .label {
@@ -225,8 +225,11 @@
     will-change: transform;
   }
   .cf-item .sleeve { width: 100%; border-radius: 3px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
-  .cf-item .vinyl { width: 93.3%; top: 3.3%; left: calc(17.8% + var(--i) * 8.9%); }
-  .cf-item .vinyl.small { width: 60%; top: 20%; left: calc(36% + var(--i) * 8.9%); }
+  /* Só a capa em destaque mostra o disco; ao sair de foco ele entra de volta na capa */
+  .cf-item .vinyl { width: 93.3%; top: 3.3%; left: calc(3% + var(--i) * 1%); transition: left .35s cubic-bezier(.4,0,.2,1); }
+  .cf-item .vinyl.small { width: 60%; top: 20%; left: 20%; }
+  .cf-item.on .vinyl { left: calc(17.8% + var(--i) * 8.9%); transition: left .6s cubic-bezier(.2,.8,.2,1) .35s; }
+  .cf-item.on .vinyl.small { left: calc(36% + var(--i) * 8.9%); }
 
   .slider { -webkit-appearance: none; appearance: none; display: block; width: 220px; max-width: 70%; height: 16px; margin: 4px auto 0; background: transparent; }
   .slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--line) var(--p, 0%)); }
@@ -250,9 +253,10 @@
   /* ---------- Detalhe ---------- */
   .detail {
     position: fixed; inset: 0; z-index: 50; background: var(--bg); color: var(--text); overflow: hidden;
-    transform: translateX(100%); transition: transform .38s cubic-bezier(.2,.8,.2,1);
+    opacity: 0; visibility: hidden; transform: scale(1.02);
+    transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s;
   }
-  .detail.open { transform: translateX(0); }
+  .detail.open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease, transform .3s ease; }
   /* Fundo tirado da própria capa, bem desfocado */
   .d-bg { position: absolute; inset: 0; overflow: hidden; background: #0D0D0D; }
   .d-bg-img { position: absolute; inset: -30%; background: center / cover no-repeat; filter: blur(60px) saturate(1.4) brightness(.6); opacity: .9; transform: translateZ(0); }
@@ -275,13 +279,65 @@
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   .menu-box { width: 100%; max-width: 420px; animation: menuUp .22s cubic-bezier(.2,.8,.2,1); }
   @keyframes menuUp { from { transform: translateY(30px); } to { transform: none; } }
-  .menu-group { background: rgba(38,38,38,.96); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 14px; overflow: hidden; }
+  .menu-box { max-height: calc(100vh - var(--sat) - var(--sab) - 16px); overflow-y: auto; }
+  .menu-group { background: color-mix(in srgb, var(--surface) 96%, transparent); color: var(--text); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 14px; overflow: hidden; }
   .menu-group + .menu-group { margin-top: 8px; }
-  .menu-item { display: block; width: 100%; padding: 16px; text-align: center; font-size: 17px; color: #F2F2F2; }
-  .menu-item + .menu-item { border-top: .5px solid rgba(255,255,255,.12); }
-  .menu-item:active { background: rgba(255,255,255,.08); }
-  .menu-item.danger { color: #FF6B6E; }
+  .menu-title { font-size: 13px; color: var(--muted); padding: 12px 16px 6px; }
+  .menu-item { display: block; width: 100%; padding: 16px; text-align: center; font-size: 17px; color: var(--text); }
+  .menu-item + .menu-item, .menu-title + .menu-item { border-top: .5px solid var(--line); }
+  .menu-item:active { background: var(--line); }
+  .menu-item.danger { color: var(--danger); }
+  .menu.dark .menu-item.danger { color: #FF6B6E; }
   .menu-item.strong { font-weight: 600; }
+  .menu-item.opt { display: flex; justify-content: space-between; align-items: center; text-align: left; font-size: 16px; padding: 14px 16px; }
+  .menu-item.opt .ck { font-weight: 600; }
+
+  /* Abas Coleção / Desejos */
+  .lists { display: flex; gap: 18px; margin-top: 6px; }
+  .lists button { font-size: 15px; color: var(--muted); padding: 2px 0; }
+  .lists button.on { color: var(--text); font-weight: 600; }
+  .lists span { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 3px; }
+
+  /* Grupos na grade */
+  .g-head { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; margin-top: 10px; }
+  .g-head:first-child { margin-top: 0; }
+  .g-head b { font-size: 20px; font-weight: 600; letter-spacing: -.3px; }
+  .g-head span { font-size: 13px; color: var(--muted); }
+
+  /* Faixas */
+  .side { margin: 6px 20px 0; }
+  .side-h { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: 12px 0 4px; }
+  .side-h span { text-transform: none; letter-spacing: 0; }
+  .trk { display: flex; gap: 12px; font-size: 14px; padding: 8px 0; border-top: .5px solid rgba(255,255,255,.08); }
+  .trk .n { width: 26px; flex-shrink: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .trk .tt { flex: 1; min-width: 0; }
+  .trk .d { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .d-label .p { font-size: 12px; color: rgba(255,255,255,.5); margin-top: 3px; }
+  .local-row .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+
+  /* Selo gira quando a capa está aberta */
+  @keyframes labelSpin { to { transform: rotate(360deg); } }
+  .stage.is-open .vinyl .label { animation: labelSpin 1.8s linear infinite; animation-delay: 1.3s; }
+
+  /* Capa voando da grade até a tela do disco */
+  .fly { position: fixed; z-index: 55; background: #2A2724 center / cover no-repeat; transform-origin: 0 0; box-shadow: 0 10px 30px rgba(0,0,0,.5); pointer-events: none; border-radius: 2px; }
+
+  /* Estatísticas */
+  .stats .sheet-bar { justify-content: space-between; }
+  .stats .sheet-bar b { font-size: 20px; font-weight: 600; letter-spacing: -.3px; }
+  .st-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .tile b { display: block; font-size: 28px; font-weight: 700; letter-spacing: -.5px; }
+  .tile span { font-size: 12px; color: var(--muted); }
+  .st-sec { margin-top: 22px; }
+  .st-sec h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .bars .row { display: grid; grid-template-columns: minmax(70px, 34%) 1fr 26px; align-items: center; gap: 10px; font-size: 13px; padding: 5px 0; }
+  .bars .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bars .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .bars .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+  .bars .v { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .st-line { font-size: 14px; padding: 8px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
+  .st-line span:last-child { color: var(--muted); flex-shrink: 0; }
 
   /* A capa "respira" de leve nas primeiras vezes, para mostrar que dá para tocar */
   @keyframes nudgeOpen { 0%, 100% { transform: translateZ(3px) rotateY(0deg); } 45% { transform: translateZ(3px) rotateY(-26deg); } }
@@ -398,6 +454,7 @@
         <button data-v="grid" aria-label="Grade"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.5"/></svg></button>
         <button data-v="cf" aria-label="Cover Flow"><svg width="20" height="16" viewBox="0 0 20 16" fill="none" aria-hidden="true"><rect x="6.5" y="2" width="7" height="12" rx="1.3" stroke="currentColor" stroke-width="1.5"/><path d="M4 4.2L1.2 5v6l2.8.8M16 4.2l2.8.8v6l-2.8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
+      <button class="icon-btn" id="orgBtn" aria-label="Organizar"><svg width="18" height="16" viewBox="0 0 18 16" fill="none" aria-hidden="true"><path d="M1.5 2.5h15M1.5 8h10M1.5 13.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
       <button class="icon-btn" id="searchBtn" aria-label="Buscar"><svg width="19" height="19" viewBox="0 0 19 19" fill="none" aria-hidden="true"><circle cx="8.2" cy="8.2" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
     </div>
   </div>
@@ -408,7 +465,10 @@
 <div id="app">
   <header class="big">
     <h1>Meus Vinis</h1>
-    <div class="count" id="count"></div>
+    <div class="lists" id="lists">
+      <button data-l="col">Coleção<span id="cntCol"></span></button>
+      <button data-l="wish">Desejos<span id="cntWish"></span></button>
+    </div>
   </header>
 
   <main>
@@ -481,6 +541,12 @@
   const LIGHT = '#F6F4F0', DARK = '#0D0D0D';
 
   let collection = load();
+  const WISH_KEY = 'catalogo-vinis-desejos', LIST_KEY = 'catalogo-vinis-lista',
+        SORT_KEY = 'catalogo-vinis-ordem', GROUP_KEY = 'catalogo-vinis-grupo';
+  let wishlist = loadKey(WISH_KEY);
+  let mode = localStorage.getItem(LIST_KEY) === 'wish' ? 'wish' : 'col';
+  let sortBy = localStorage.getItem(SORT_KEY) || 'added';
+  let groupBy = localStorage.getItem(GROUP_KEY) || 'none';
   const storedView = localStorage.getItem(VIEW_KEY);
   let view = !storedView || storedView === 'grid' ? 'grid' : 'cf';
   let filterText = '';
@@ -506,8 +572,15 @@
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   /* ---------- Utilidades ---------- */
-  function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(collection)); } catch (e) { toast('Não foi possível salvar'); } }
+  function loadKey(k) { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } }
+  function load() { return loadKey(KEY); }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(collection)); localStorage.setItem(WISH_KEY, JSON.stringify(wishlist)); }
+    catch (e) { toast('Não foi possível salvar'); }
+  }
+  const activeList = () => mode === 'wish' ? wishlist : collection;
+  const findItem = id => collection.find(a => a.id === id) || wishlist.find(a => a.id === id);
+  const inWish = it => wishlist.includes(it);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const https = u => u ? String(u).replace(/^http:/, 'https:') : '';
@@ -580,27 +653,88 @@
   function sleeveHTML(it) {
     return `<div class="sleeve" style="--h:${hue(it.title)}" data-ini="${esc(initials(it.title))}">${imgTag(it.cover, it.coverFallback)}</div>`;
   }
+  // Cor do vinil a partir da descrição da edição (ex.: "red vinyl", "vinil transparente")
+  const VCOLORS = [
+    [/clear|transparent|transparente|cristal|crystal|translucent/, 'clear'], [/smoke|fum[eê]/, 'smoke'],
+    [/\bred\b|vermelh/, '#B3262E'], [/\bblue\b|azul/, '#2856A8'], [/green|verde/, '#2E7D4F'],
+    [/yellow|amarel/, '#E0B629'], [/orange|laranja/, '#E0712A'], [/pink|rosa\b/, '#E0679A'],
+    [/purple|violet|roxo|lil[aá]s/, '#6A3FA0'], [/white|branc/, '#E9E6E0'], [/gold|dourad/, '#C9A24B'],
+    [/silver|prata|prateado/, '#B8B8B8'], [/gr[ae]y|cinza/, '#6E6E6E'], [/brown|marrom/, '#6B4A2E']
+  ];
+  function vinylColor(it) {
+    const s = String(it.disambiguation || '').toLowerCase();
+    if (!s) return null;
+    for (const [re, c] of VCOLORS) if (re.test(s)) return c;
+    return null;
+  }
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = k => Math.max(0, Math.min(255, Math.round(((n >> k) & 255) * f)));
+    return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+  }
+  function vinylVars(it) {
+    const c = vinylColor(it);
+    if (!c) return '';
+    if (c === 'clear') return '--g1:rgba(225,225,225,.30);--g2:rgba(180,180,180,.20);';
+    if (c === 'smoke') return '--g1:rgba(90,90,90,.75);--g2:rgba(60,60,60,.65);';
+    return `--g1:${c};--g2:${shade(c, .78)};`;
+  }
+  // Selo: usa a foto do disco quando existir (Cover Art Archive, tipo Medium); senão, a capa
+  function labelStyle(it, i) {
+    const meds = (it.images || []).filter(x => x.types.includes('Medium'));
+    const m = meds[i] || meds[0];
+    if (!m) return `background-image:url('${cssUrl(it.cover)}')`;
+    const closeUp = /label|selo|etiqueta|centre|center/i.test(m.comment);
+    return `background-image:url('${cssUrl(m.mid)}');background-size:${closeUp ? 'cover' : '290%'}`;
+  }
   function vinylHTML(it, i, small, vars = '') {
-    return `<div class="vinyl${small ? ' small' : ''}" style="--i:${i};z-index:${9 - i};${vars}"><span class="label" style="background-image:url('${cssUrl(it.cover)}')"></span></div>`;
+    return `<div class="vinyl${small ? ' small' : ''}" style="--i:${i};z-index:${9 - i};${vinylVars(it)}${vars}"><span class="label" style="${labelStyle(it, i)}"></span></div>`;
   }
   function discsHTML(it, max) {
+    if (inWish(it)) return ''; // na lista de desejos o disco ainda não está na prateleira
     return discList(it).slice(0, max).map((d, i) => vinylHTML(it, i, d.small)).reverse().join('');
   }
 
   /* ---------- Render ---------- */
+  /* ---------- Ordem e grupos ---------- */
+  const artistKey = a => norm(a.artist).replace(/^(the|os|as|o|a|los|las|le|les) /, '');
+  const cmp = (x, y) => x < y ? -1 : x > y ? 1 : 0;
   function filtered() {
-    const t = norm(filterText.trim());
-    if (!t) return collection;
-    return collection.filter(a => norm([a.title, a.artist, a.genre, a.year, a.country, a.label].join(' ')).includes(t));
+    const list = [...activeList()];
+    const byArtist = (a, b) => cmp(artistKey(a), artistKey(b)) || cmp(a.year || '9999', b.year || '9999');
+    switch (sortBy) {
+      case 'artist': list.sort(byArtist); break;
+      case 'title': list.sort((a, b) => cmp(norm(a.title), norm(b.title))); break;
+      case 'year': list.sort((a, b) => cmp(a.year || '9999', b.year || '9999') || byArtist(a, b)); break;
+      case 'played': list.sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0)); break;
+      case 'unplayed': list.sort((a, b) => (a.lastPlayed || 0) - (b.lastPlayed || 0)); break;
+      default: list.sort((a, b) => (b.added || 0) - (a.added || 0));
+    }
+    return list;
+  }
+  const decadeLabel = d => d >= 2000 ? 'Anos ' + d : 'Anos ' + String(d).slice(2);
+  function groupOf(it) {
+    if (groupBy === 'letter') { const c = artistKey(it).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? [c, c] : ['#', '~']; }
+    if (groupBy === 'decade') { const y = parseInt(it.year); if (!y) return ['Sem ano', 99999]; const d = Math.floor(y / 10) * 10; return [decadeLabel(d), d]; }
+    if (groupBy === 'genre') return it.genre ? [it.genre, norm(it.genre)] : ['Sem gênero', '~'];
+    return ['', ''];
+  }
+  function groupItems(list) {
+    const map = new Map();
+    list.forEach(it => { const [label, key] = groupOf(it); if (!map.has(label)) map.set(label, { label, key, items: [] }); map.get(label).items.push(it); });
+    return [...map.values()].sort((a, b) => cmp(a.key, b.key));
   }
 
   function render() {
     const list = filtered();
-    const n = collection.length;
-    $count.textContent = `${n} ${n === 1 ? 'disco' : 'discos'}`;
+    $('#cntCol').textContent = collection.length;
+    $('#cntWish').textContent = wishlist.length;
+    document.querySelectorAll('#lists button').forEach(b => b.classList.toggle('on', b.dataset.l === mode));
     const isEmpty = !list.length;
     $empty.hidden = !isEmpty;
-    $empty.textContent = 'Sua coleção está vazia. Toque na lupa para adicionar o primeiro disco.';
+    $empty.textContent = mode === 'wish'
+      ? 'Sua lista de desejos está vazia. Toque na lupa para buscar um disco ou leia o código de barras numa loja.'
+      : 'Sua coleção está vazia. Toque na lupa para adicionar o primeiro disco.';
     $grid.hidden = view !== 'grid' || isEmpty;
     $cf.hidden = view !== 'cf' || isEmpty;
     if (isEmpty) return;
@@ -609,13 +743,15 @@
 
   function renderGrid(list) {
     $grid.classList.toggle('bare', !showLabels);
-    $grid.innerHTML = list.map(it => `
+    const card = it => `
       <button class="card" data-id="${esc(it.id)}">
         <div class="art">${discsHTML(it, 2)}${sleeveHTML(it)}</div>
         <div class="t">${esc(it.title)}</div>
         <div class="a">${esc(it.artist)}</div>
         <div class="m">${esc(shortMeta(it))}</div>
-      </button>`).join('');
+      </button>`;
+    $grid.innerHTML = groupBy === 'none' ? list.map(card).join('')
+      : groupItems(list).map(g => `<div class="g-head"><b>${esc(g.label)}</b><span>${g.items.length}</span></div>` + g.items.map(card).join('')).join('');
     cards = [...$grid.querySelectorAll('.card .art')];
     updateDiscs();
   }
@@ -658,8 +794,9 @@
     $cfStage.querySelectorAll('.cf-item').forEach((el, i) => {
       const d = i - current, a = Math.abs(d);
       let x = 0, rot = 0, z = 70;
-      if (d) { const side = d > 0 ? 1 : -1; x = side * (S * .64 + (a - 1) * S * .15); rot = -side * 62; z = -a * 14; }
+      if (d) { const side = d > 0 ? 1 : -1; x = side * (S * (side > 0 ? .78 : .66) + (a - 1) * S * .15); rot = -side * 62; z = -a * 14; }
       el.style.transform = `translateX(${x}px) translateZ(${z}px) rotateY(${rot}deg)`;
+      el.classList.toggle('on', d === 0);
       el.style.zIndex = 100 - a;
       el.style.opacity = a > 7 ? 0 : 1;
     });
@@ -734,9 +871,10 @@
   $('#labelsBtn').addEventListener('click', () => setLabels(!showLabels));
 
   /* ---------- Painel de busca ---------- */
-  const anyOverlay = () => $detail.classList.contains('open') || !$sheet.hidden || !$scanner.hidden;
+  const anyOverlay = () => $detail.classList.contains('open') || !$sheet.hidden || !$scanner.hidden || !!document.getElementById('stats');
   function openSheet() {
     $sheet.hidden = false;
+    $('#onlineSec .sheet-h').textContent = mode === 'wish' ? 'Adicionar aos desejos' : 'Adicionar à coleção';
     document.body.classList.add('lock');
     $q.focus();
     updateSheet();
@@ -757,7 +895,7 @@
   function updateSheet() {
     const v = $q.value.trim();
     const words = norm(v).split(/\s+/).filter(Boolean);
-    const local = words.length ? collection.filter(a => {
+    const local = words.length ? [...collection, ...wishlist].filter(a => {
       const hay = norm([a.title, a.artist, a.genre, a.year, a.label, countryName(a.country)].join(' '));
       return words.every(w => hay.includes(w));
     }).slice(0, 6) : [];
@@ -765,7 +903,7 @@
     $localList.innerHTML = local.map(a => `
       <button class="local-row" data-id="${esc(a.id)}">
         <div class="th">${sleeveHTML(a)}</div>
-        <div class="tx"><div class="rt">${esc(a.title)}</div><div class="ra">${esc([a.artist, a.year].filter(Boolean).join(' · '))}</div></div>
+        <div class="tx"><div class="rt">${esc(a.title)}${inWish(a) ? '<span class="tag">Desejo</span>' : ''}</div><div class="ra">${esc([a.artist, a.year].filter(Boolean).join(' · '))}</div></div>
       </button>`).join('');
     $sheetEmpty.hidden = v.length > 0;
   }
@@ -784,7 +922,7 @@
     if (Math.abs(dx) > 30) { moveCF(-Math.round(dx / 70) || (dx < 0 ? 1 : -1)); return; }
     if (!pMoved && pTarget) {
       const i = +pTarget.dataset.i;
-      if (i === current) { const it = filtered()[i]; if (it) openDetail(it.id); }
+      if (i === current) { const it = filtered()[i]; if (it) openDetail(it.id, false, pTarget.querySelector('.sleeve')); }
       else { current = i; layoutCF(); }
     }
   });
@@ -800,12 +938,13 @@
   $cfSlider.addEventListener('input', () => { current = +$cfSlider.value; layoutCF(); });
   document.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+    const sheetA = document.getElementById('aSheet');
+    if (sheetA) { if (e.key === 'Escape') sheetA.remove(); return; }
+    if (document.getElementById('stats')) { if (e.key === 'Escape') closeStats(); return; }
     if (!$scanner.hidden) { if (e.key === 'Escape') closeScanner(); return; }
     if (!$sheet.hidden) { if (e.key === 'Escape') closeSheet(); return; }
     if (!$lb.hidden) { if (e.key === 'Escape') closeLightbox(); return; }
     if ($detail.classList.contains('open')) {
-      const menu = document.getElementById('dMenu');
-      if (menu) { if (e.key === 'Escape') menu.remove(); return; }
       if (e.key === 'Escape') closeDetail();
       if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); heroTap(); }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); spinBy(e.key === 'ArrowLeft' ? -180 : 180); }
@@ -814,37 +953,55 @@
     if (view !== 'cf') return;
     if (e.key === 'ArrowLeft') { moveCF(-1); e.preventDefault(); }
     if (e.key === 'ArrowRight') { moveCF(1); e.preventDefault(); }
-    if (e.key === 'Enter') { const it = filtered()[current]; if (it) openDetail(it.id); }
+    if (e.key === 'Enter') { const it = filtered()[current]; if (it) openDetail(it.id, false, $cfStage.querySelector(`.cf-item[data-i="${current}"] .sleeve`)); }
   });
   window.addEventListener('resize', () => { if (view === 'cf') layoutCF(); fitStage(); });
 
   /* ---------- Cliques gerais ---------- */
-  $grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id); });
+  $grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id, false, c.querySelector('.sleeve')); });
   $cfInfo.addEventListener('click', e => {
-    const o = e.target.closest('[data-open]'); if (o) openDetail(o.dataset.open, true);
+    const o = e.target.closest('[data-open]'); if (o) openDetail(o.dataset.open, true, $cfStage.querySelector(`.cf-item[data-i="${current}"] .sleeve`));
     const r = e.target.closest('[data-remove]'); if (r) removeAlbum(r.dataset.remove);
   });
 
   function removeAlbum(id) {
-    const it = collection.find(a => a.id === id);
-    if (!it || !confirm(`Remover "${it.title}" da coleção?`)) return false;
-    collection = collection.filter(a => a.id !== id);
+    const it = findItem(id);
+    const w = it && inWish(it);
+    if (!it || !confirm(`Remover "${it.title}" ${w ? 'dos desejos' : 'da coleção'}?`)) return false;
+    if (w) wishlist = wishlist.filter(a => a.id !== id); else collection = collection.filter(a => a.id !== id);
     save(); render(); toast('Disco removido');
     return true;
+  }
+  function moveToCollection(it) {
+    wishlist = wishlist.filter(a => a !== it);
+    it.added = Date.now();
+    collection.unshift(it);
+    save(); render();
+    toast('Comprou! Movido para a coleção');
+    if (dItem === it) renderDetail(true);
   }
 
 
   /* ---------- MusicBrainz (máximo de 1 pedido por segundo) ---------- */
-  let mbNext = 0;
-  async function mb(path) {
-    const slot = Math.max(Date.now(), mbNext);
-    mbNext = slot + 1100;
-    await sleep(slot - Date.now());
-    const url = MB + path + (path.includes('?') ? '&' : '?') + 'fmt=json';
-    const r = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (r.status === 503) { await sleep(1500); return mb(path); }
-    if (!r.ok) throw new Error('MusicBrainz ' + r.status);
-    return r.json();
+  // Fila única (1 pedido por segundo). Buscas que já ficaram velhas enquanto
+  // esperavam na fila são descartadas sem ir para a internet.
+  let mbLast = 0, mbChain = Promise.resolve();
+  function mb(path, alive) {
+    const run = async () => {
+      if (alive && !alive()) throw new Error('stale');
+      const wait = mbLast + 1100 - Date.now();
+      if (wait > 0) await sleep(wait);
+      if (alive && !alive()) throw new Error('stale');
+      mbLast = Date.now();
+      const url = MB + path + (path.includes('?') ? '&' : '?') + 'fmt=json';
+      const r = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (r.status === 503) { await sleep(1500); mbLast = Date.now(); const r2 = await fetch(url, { headers: { Accept: 'application/json' } }); if (!r2.ok) throw new Error('MusicBrainz ' + r2.status); return r2.json(); }
+      if (!r.ok) throw new Error('MusicBrainz ' + r.status);
+      return r.json();
+    };
+    const p = mbChain.then(run, run);
+    mbChain = p.catch(() => {});
+    return p;
   }
   const luc = s => s.replace(/([+\-&|!(){}[\]^"~*?:\\/])/g, '\\$1');
   const VINYL = '(format:"Vinyl" OR format:"12\\" Vinyl" OR format:"10\\" Vinyl" OR format:"7\\" Vinyl")';
@@ -873,8 +1030,8 @@
     }
     return '(' + cl.join(' OR ') + ')';
   }
-  const runSearch = (q, vinyl) =>
-    mb('/release?limit=100&query=' + encodeURIComponent(vinyl ? `${q} AND ${VINYL}` : q)).then(d => d.releases || []);
+  const runSearch = (q, vinyl, alive) =>
+    mb('/release?limit=100&query=' + encodeURIComponent(vinyl ? `${q} AND ${VINYL}` : q), alive).then(d => d.releases || []);
 
   // Junta as edições do mesmo álbum (release group), na ordem de relevância
   function groupReleases(rels) {
@@ -909,7 +1066,7 @@
     $resStatus.textContent = `Procurando o código ${code}…`;
     try {
       const q = '(' + barcodeVariants(code).map(v => 'barcode:' + v).join(' OR ') + ')';
-      const rels = await runSearch(q, false);
+      const rels = await runSearch(q, false, () => seq === searchSeq);
       if (seq !== searchSeq) return;
       if (!rels.length) {
         groupsFound = []; openGroup = -1; renderResults();
@@ -918,11 +1075,12 @@
         return;
       }
       if (auto && rels.length === 1) {
-        const existing = collection.find(a => a.id === rels[0].id);
-        if (existing) {
+        const id = rels[0].id;
+        const owned = collection.find(a => a.id === id), wanted = wishlist.find(a => a.id === id);
+        if (owned || (wanted && mode === 'wish')) {
           closeSheet();
-          toast('Esse disco já está na coleção');
-          openDetail(existing.id);
+          toast(owned ? 'Você já tem esse disco' : 'Já está nos desejos');
+          openDetail(id);
           return;
         }
         addRelease(rels[0]);
@@ -1027,15 +1185,16 @@
   async function search(term) {
     if (isBarcode(term)) return searchBarcode(onlyDigits(term), false);
     const seq = ++searchSeq;
+    const alive = () => seq === searchSeq;
     $results.hidden = false;
     $resStatus.textContent = 'Buscando…';
     try {
       let note = '';
-      let rels = await runSearch(buildQuery(term, false), onlyVinyl);
+      let rels = await runSearch(buildQuery(term, false), onlyVinyl, alive);
       if (seq !== searchSeq) return;
-      if (!rels.length) { rels = await runSearch(buildQuery(term, true), onlyVinyl); if (seq !== searchSeq) return; }
+      if (!rels.length) { rels = await runSearch(buildQuery(term, true), onlyVinyl, alive); if (seq !== searchSeq) return; }
       if (!rels.length && onlyVinyl) {
-        rels = await runSearch(buildQuery(term, true), false);
+        rels = await runSearch(buildQuery(term, true), false, alive);
         if (seq !== searchSeq) return;
         if (rels.length) note = 'Nenhuma edição em vinil; mostrando todas';
       }
@@ -1088,7 +1247,11 @@
     $qClear.hidden = !$q.value;
     updateSheet();
     if (v.length < 2) { closeResults(); return; }
-    searchTimer = setTimeout(() => search(v), 700);
+    // Debounce: busca sozinha 450 ms depois da última tecla
+    searchSeq++;
+    $results.hidden = false;
+    $resStatus.textContent = 'Buscando…';
+    searchTimer = setTimeout(() => search(v), 450);
   });
   $q.addEventListener('keydown', e => {
     if (e.key === 'Enter') { clearTimeout(searchTimer); const v = $q.value.trim(); if (v.length >= 2) search(v); $q.blur(); }
@@ -1112,7 +1275,12 @@
 
   function addRelease(r) {
     if (!r) return;
-    if (collection.some(a => a.id === r.id)) { toast('Essa edição já está na coleção'); return; }
+    if (collection.some(a => a.id === r.id)) { toast('Você já tem essa edição'); return; }
+    const w = wishlist.find(a => a.id === r.id);
+    if (w) {
+      if (mode === 'wish') { toast('Essa edição já está nos desejos'); return; }
+      closeSheet(); moveToCollection(w); return;
+    }
     const rg = r['release-group']?.id || '';
     const it = {
       id: r.id, rg,
@@ -1121,16 +1289,16 @@
       label: r['label-info']?.[0]?.label?.name || '',
       media: (r.media || []).map(m => ({ format: m.format || '', tracks: m['track-count'] || 0 })),
       tracks: r['track-count'] || (r.media || []).reduce((s, m) => s + (m['track-count'] || 0), 0),
-      genre: '', images: null, wideIds: [],
+      genre: '', images: null, wideIds: [], disambiguation: r.disambiguation || '', plays: 0,
       cover: `${CAA}/release/${r.id}/front-500`,
       coverFallback: rg ? `${CAA}/release-group/${rg}/front-500` : '',
       added: Date.now()
     };
-    collection.unshift(it);
+    activeList().unshift(it);
     save();
     $q.value = ''; $qClear.hidden = true; closeResults(); $q.blur();
     current = 0; closeSheet(); window.scrollTo({ top: 0 });
-    render(); toast('Adicionado à coleção');
+    render(); toast(mode === 'wish' ? 'Adicionado aos desejos' : 'Adicionado à coleção');
     enrich(it);
   }
 
@@ -1145,7 +1313,7 @@
   async function enrich(it) {
     if (isLegacy(it) || enriching.has(it.id)) return;
     enriching.add(it.id);
-    try {
+    if (it.images == null || it.imagesError) try {
       const r = await fetch(`${CAA}/release/${it.id}`, { headers: { Accept: 'application/json' } });
       if (r.ok) { const j = await r.json(); it.images = (j.images || []).map(mapImg); }
       else if (r.status === 404) it.images = [];
@@ -1165,8 +1333,19 @@
         if (top) it.genre = top.name.length <= 3 ? top.name.toUpperCase() : cap(top.name);
       } catch (e) { /* sem gênero */ }
     }
+    // Lista de faixas e descrição da edição (de onde sai a cor do vinil)
+    if (!it.tracklist && it.rg) {
+      try {
+        const j = await mb(`/release/${it.id}?inc=recordings`);
+        it.tracklist = (j.media || []).map(m => ({
+          format: m.format || '', title: m.title || '',
+          tracks: (m.tracks || []).map(t => ({ n: t.number || String(t.position || ''), t: t.title || t.recording?.title || '', l: t.length || t.recording?.length || 0 }))
+        }));
+        if (j.disambiguation) it.disambiguation = j.disambiguation;
+      } catch (e) { /* tenta de novo na próxima vez */ }
+    }
     enriching.delete(it.id);
-    if (!collection.includes(it)) return;
+    if (!collection.includes(it) && !wishlist.includes(it)) return;
     save(); render();
     warmItem(it);
     if (dItem && dItem.id === it.id) renderDetail(true);
@@ -1217,16 +1396,40 @@
   let dItem = null, dFlat = [], dInfo = null;
   let ry = 0, isOpen = false;
 
-  function openDetail(id, showBack) {
-    dItem = collection.find(a => a.id === id);
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let flySrc = null;
+  // A capa sai do lugar dela na grade e "voa" até a capa grande da tela do disco
+  function fly(fromEl, toEl, url, back) {
+    if (!fromEl || !toEl || reduceMotion()) return Promise.resolve();
+    const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+    if (!a.width || !b.width) return Promise.resolve();
+    const f = document.createElement('div');
+    f.className = 'fly';
+    f.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;background-image:url('${cssUrl(url)}')`;
+    document.body.appendChild(f);
+    const from = { transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})`, borderRadius: '6px' };
+    const to = { transform: 'none', borderRadius: '2px' };
+    const anim = f.animate(back ? [to, from] : [from, to], { duration: back ? 380 : 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    return anim.finished.catch(() => {}).then(() => f.remove());
+  }
+  function openDetail(id, showBack, srcEl) {
+    dItem = findItem(id);
     if (!dItem) return;
     ry = 0; isOpen = false;
+    flySrc = srcEl || null;
     renderDetail();
     $detail.classList.add('open');
     $detail.setAttribute('aria-hidden', 'false');
     document.body.classList.add('lock');
     setTheme(DARK);
-    if ((dItem.images == null || dItem.imagesError) && !isLegacy(dItem)) enrich(dItem);
+    if (flySrc) {
+      const st = $detail.querySelector('#dStage'), face = $detail.querySelector('.door .face.front');
+      if (st && face && !reduceMotion()) {
+        st.style.visibility = 'hidden';
+        requestAnimationFrame(() => fly(flySrc, face, dItem.cover).then(() => { st.style.visibility = ''; }));
+      }
+    }
+    if (!isLegacy(dItem) && (dItem.images == null || dItem.imagesError || !dItem.tracklist)) enrich(dItem);
     if (showBack) setTimeout(() => {
       if (!dInfo || !dItem) return;
       if (dInfo.hasOpen) { isOpen = true; applyStage(); }
@@ -1235,17 +1438,27 @@
     else setTimeout(nudge, 750);
   }
   function closeDetail() {
+    const face = $detail.querySelector('.door .face.front');
+    if (flySrc && document.body.contains(flySrc) && face && !isOpen && !showingBack() && dItem) {
+      const r = flySrc.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < window.innerHeight) {
+        flySrc.style.visibility = 'hidden';
+        const src = flySrc;
+        fly(src, face, dItem.cover, true).then(() => { src.style.visibility = ''; });
+      }
+    }
+    flySrc = null;
     $detail.classList.remove('open');
     $detail.setAttribute('aria-hidden', 'true');
     if ($sheet.hidden) document.body.classList.remove('lock');
     setTheme(view === 'cf' ? DARK : LIGHT);
-    document.getElementById('dMenu')?.remove();
+    document.getElementById('aSheet')?.remove();
     dItem = null;
   }
 
   // Monta a capa 3D: frente, verso e, se houver, a arte interna da capa dupla
   function stageHTML(it, g) {
-    const discs = discList(it);
+    const discs = inWish(it) ? [] : discList(it);
     const front = g.front[0];
     const back = g.back[0];
     const wide = new Set(it.wideIds || []);
@@ -1298,6 +1511,36 @@
     </div>`;
   }
 
+  function playedText(it) {
+    if (!it.lastPlayed) return '';
+    const d = Math.floor((Date.now() - it.lastPlayed) / 864e5);
+    const when = d < 1 ? 'hoje' : d < 2 ? 'ontem' : d < 14 ? `há ${d} dias` : d < 60 ? `há ${Math.round(d / 7)} semanas`
+      : d < 730 ? `há ${Math.round(d / 30)} meses` : `há ${Math.round(d / 365)} anos`;
+    return `Ouvido ${when}` + (it.plays > 1 ? ` · ${it.plays} vezes` : '');
+  }
+  const fmtLen = ms => { if (!ms) return ''; const s2 = Math.round(ms / 1000); return Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'); };
+  // Faixas separadas por lado (A, B, C...) quando a numeração é de vinil
+  function tracksHTML(it) {
+    const tl = it.tracklist || [];
+    if (!tl.length || !tl.some(m => m.tracks.length)) return '';
+    const sides = [];
+    tl.forEach((m, mi) => m.tracks.forEach(t => {
+      const mm = /^([A-Z])\d*$/.exec(t.n || '');
+      const key = mm ? 'Lado ' + mm[1] : (tl.length > 1 ? 'Disco ' + (mi + 1) : '');
+      let sd = sides[sides.length - 1];
+      if (!sd || sd.key !== key) { sd = { key, tracks: [] }; sides.push(sd); }
+      sd.tracks.push(t);
+    }));
+    const total = sides.reduce((a, sd) => a + sd.tracks.length, 0);
+    const totalMs = sides.reduce((a, sd) => a + sd.tracks.reduce((b, t) => b + (t.l || 0), 0), 0);
+    return `<div class="sec-head"><b>Faixas</b><span>${total}${totalMs ? ' · ' + Math.round(totalMs / 60000) + ' min' : ''}</span></div>
+      ${sides.map(sd => {
+        const ms = sd.tracks.reduce((b, t) => b + (t.l || 0), 0);
+        return `<div class="side">${sd.key ? `<div class="side-h">${esc(sd.key)}<span>${fmtLen(ms)}</span></div>` : ''}${sd.tracks.map(t =>
+          `<div class="trk"><span class="n">${esc(t.n)}</span><span class="tt">${esc(t.t)}</span><span class="d">${fmtLen(t.l)}</span></div>`).join('')}</div>`;
+      }).join('')}`;
+  }
+
   function renderDetail(keepState) {
     const it = dItem; if (!it) return;
     const g = groups(it);
@@ -1330,7 +1573,9 @@
         <h2>${esc(it.title)}</h2>
         <div class="a">${esc(it.artist)}</div>
         ${meta ? `<div class="m">${esc(meta)}</div>` : ''}
+        ${inWish(it) ? '<div class="p">Na sua lista de desejos</div>' : playedText(it) ? `<div class="p">${esc(playedText(it))}</div>` : ''}
       </div>
+      ${tracksHTML(it)}
       ${thumbs.length ? `<div class="sec-head"><b>${secTitle}</b><span>${thumbs.length} ${thumbs.length === 1 ? 'item' : 'itens'}</span></div>
       <div class="strip" id="dStrip">${thumbs.join('')}</div>` : ''}
       ${hasRealImages ? '<p class="credit">Imagens do Cover Art Archive (MusicBrainz)</p>' : ''}
@@ -1411,31 +1656,119 @@
     st.addEventListener('pointercancel', end);
   }
 
-  // Menu de ações da tela do disco
-  function openMenu() {
-    if (!dItem) return;
-    const real = (dItem.images || []).length > 0;
+  // Folha de ações (estilo iOS) usada pelo menu do disco e pelo Organizar
+  function actionSheet(groups, onPick, dark) {
+    document.getElementById('aSheet')?.remove();
     const m = document.createElement('div');
-    m.className = 'menu'; m.id = 'dMenu';
-    m.innerHTML = `<div class="menu-box">
-      <div class="menu-group">
-        <a class="menu-item" data-act="spotify" href="${spotifyUrl(dItem)}" target="_blank" rel="noopener">Abrir no Spotify</a>
-        ${real ? '<button class="menu-item" data-act="full">Ver imagens em tela cheia</button>' : ''}
-        <button class="menu-item danger" data-act="remove">Remover da coleção</button>
-      </div>
-      <div class="menu-group"><button class="menu-item strong" data-act="cancel">Cancelar</button></div>
-    </div>`;
+    m.className = 'menu' + (dark ? ' dark' : ''); m.id = 'aSheet';
+    const item = x => x.href
+      ? `<a class="menu-item${x.cls ? ' ' + x.cls : ''}" data-act="${x.act}" href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.label)}</a>`
+      : `<button class="menu-item${x.cls ? ' ' + x.cls : ''}${x.check !== undefined ? ' opt' : ''}" data-act="${x.act}">${esc(x.label)}${x.check ? '<span class="ck">✓</span>' : ''}</button>`;
+    m.innerHTML = `<div class="menu-box">${groups.map(g => `<div class="menu-group">${g.title ? `<div class="menu-title">${esc(g.title)}</div>` : ''}${g.items.map(item).join('')}</div>`).join('')}</div>`;
     m.addEventListener('click', e => {
       const b = e.target.closest('[data-act]');
       if (!b && e.target !== m) return;
-      const act = b?.dataset.act;
-      if (act !== 'spotify') e.preventDefault();
+      if (!b || b.tagName !== 'A') e.preventDefault();
       m.remove();
-      if (act === 'full') openLightbox(0);
-      if (act === 'remove') { const id = dItem.id; if (removeAlbum(id)) closeDetail(); }
+      const act = b?.dataset.act;
+      if (act && act !== 'cancel') onPick(act);
     });
     document.body.appendChild(m);
   }
+
+  // Menu de ações da tela do disco
+  function openMenu() {
+    if (!dItem) return;
+    const it = dItem, w = inWish(it), real = (it.images || []).length > 0;
+    const items = [];
+    if (w) items.push({ act: 'buy', label: 'Comprei · mover para a coleção', cls: 'strong' });
+    else items.push({ act: 'played', label: 'Marcar como ouvido agora' });
+    items.push({ act: 'spotify', label: 'Abrir no Spotify', href: spotifyUrl(it) });
+    if (real) items.push({ act: 'full', label: 'Ver imagens em tela cheia' });
+    items.push({ act: 'remove', label: w ? 'Remover dos desejos' : 'Remover da coleção', cls: 'danger' });
+    actionSheet([{ items }, { items: [{ act: 'cancel', label: 'Cancelar', cls: 'strong' }] }], act => {
+      if (act === 'full') openLightbox(0);
+      if (act === 'remove') { if (removeAlbum(it.id)) closeDetail(); }
+      if (act === 'buy') moveToCollection(it);
+      if (act === 'played') {
+        it.lastPlayed = Date.now(); it.plays = (it.plays || 0) + 1;
+        save(); renderDetail(true);
+        if (sortBy === 'played' || sortBy === 'unplayed') render();
+        toast('Marcado como ouvido');
+      }
+    }, true);
+  }
+
+  // Organizar: ordem, grupos e estatísticas
+  function openOrganize() {
+    const S = [['added', 'Adicionados recentemente'], ['artist', 'Artista'], ['title', 'Título'], ['year', 'Ano'],
+               ['played', 'Ouvidos recentemente'], ['unplayed', 'Há mais tempo sem ouvir']];
+    const G = [['none', 'Sem grupos'], ['letter', 'Letra do artista'], ['decade', 'Década'], ['genre', 'Gênero']];
+    actionSheet([
+      { title: 'Ordenar por', items: S.map(([k, l]) => ({ act: 's:' + k, label: l, check: sortBy === k })) },
+      { title: 'Agrupar na grade', items: G.map(([k, l]) => ({ act: 'g:' + k, label: l, check: groupBy === k })) },
+      { items: [{ act: 'stats', label: 'Estatísticas da coleção' }] },
+      { items: [{ act: 'cancel', label: 'Fechar', cls: 'strong' }] }
+    ], act => {
+      if (act === 'stats') { openStats(); return; }
+      const [kind, val] = act.split(':');
+      if (kind === 's') { sortBy = val; localStorage.setItem(SORT_KEY, val); }
+      if (kind === 'g') { groupBy = val; localStorage.setItem(GROUP_KEY, val); }
+      current = 0; render();
+    }, view === 'cf');
+  }
+  $('#orgBtn').addEventListener('click', openOrganize);
+  $('#lists').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.dataset.l === mode) return;
+    mode = b.dataset.l; localStorage.setItem(LIST_KEY, mode);
+    current = 0; window.scrollTo({ top: 0 }); render();
+  });
+
+  // Estatísticas
+  function openStats() {
+    document.getElementById('stats')?.remove();
+    const C = collection;
+    const count = (arr, keyFn) => { const m = new Map(); arr.forEach(it => { const k = keyFn(it); if (k != null && k !== '') m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()]; };
+    const bars = (entries, fmt) => { const max = Math.max(1, ...entries.map(e => e[1]));
+      return `<div class="bars">${entries.map(([k, v]) => `<div class="row"><span class="k">${esc(fmt ? fmt(k) : k)}</span><span class="bar"><i style="width:${(v / max * 100).toFixed(1)}%"></i></span><span class="v">${v}</span></div>`).join('')}</div>`; };
+    const lps = C.reduce((s2, it) => s2 + discList(it).length, 0);
+    const artists = count(C, it => it.artist).sort((a, b) => b[1] - a[1]);
+    const decades = count(C, it => { const y = parseInt(it.year); return y ? Math.floor(y / 10) * 10 : null; }).sort((a, b) => a[0] - b[0]);
+    const genres = count(C, it => it.genre).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const played = C.filter(it => it.plays).sort((a, b) => b.plays - a.plays).slice(0, 5);
+    const never = C.filter(it => !it.lastPlayed).length;
+    const month = C.filter(it => it.added && Date.now() - it.added < 30 * 864e5).length;
+    const ms = C.reduce((s2, it) => s2 + (it.tracklist || []).reduce((a2, m) => a2 + m.tracks.reduce((b2, t) => b2 + (t.l || 0), 0), 0), 0);
+    const hours = ms ? `${Math.floor(ms / 3600000)} h ${Math.round(ms % 3600000 / 60000)} min` : '';
+    const el = document.createElement('div');
+    el.className = 'sheet stats'; el.id = 'stats';
+    el.innerHTML = `<div class="sheet-bar"><b>Estatísticas</b><button class="sheet-cancel" data-close>Fechar</button></div>
+      <div class="sheet-body">
+        <div class="st-tiles">
+          <div class="tile"><b>${C.length}</b><span>${C.length === 1 ? 'disco' : 'discos'}</span></div>
+          <div class="tile"><b>${lps}</b><span>vinis no total</span></div>
+          <div class="tile"><b>${artists.length}</b><span>${artists.length === 1 ? 'artista' : 'artistas'}</span></div>
+          <div class="tile"><b>${wishlist.length}</b><span>nos desejos</span></div>
+        </div>
+        ${hours ? `<div class="st-sec"><div class="st-line"><span>Tempo de música</span><span>${hours}</span></div></div>` : ''}
+        ${artists.length ? `<div class="st-sec"><h3>Artistas com mais discos</h3>${bars(artists.slice(0, 5))}</div>` : ''}
+        ${decades.length ? `<div class="st-sec"><h3>Por década</h3>${bars(decades, decadeLabel)}</div>` : ''}
+        ${genres.length ? `<div class="st-sec"><h3>Gêneros</h3>${bars(genres)}</div>` : ''}
+        ${played.length ? `<div class="st-sec"><h3>Mais ouvidos</h3>${played.map(it => `<div class="st-line"><span>${esc(it.title)} · ${esc(it.artist)}</span><span>${it.plays}×</span></div>`).join('')}</div>` : ''}
+        ${C.length ? `<div class="st-sec">
+          <div class="st-line"><span>Adicionados nos últimos 30 dias</span><span>${month}</span></div>
+          <div class="st-line"><span>Nunca marcados como ouvidos</span><span>${never}</span></div>
+        </div>` : ''}
+      </div>`;
+    el.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeStats(); });
+    document.body.appendChild(el);
+    document.body.classList.add('lock');
+  }
+  function closeStats() {
+    document.getElementById('stats')?.remove();
+    if (!anyOverlay()) document.body.classList.remove('lock');
+  }
+
   const NUDGE_KEY = 'catalogo-vinis-respiro';
   function nudge() {
     const st = $detail.querySelector('#dStage');
@@ -1488,7 +1821,7 @@
   setView(view);
   window.addEventListener('resize', queueDiscs);
   // Completa os discos salvos que ainda não têm as imagens; os demais vêm do aparelho
-  collection.filter(it => !isLegacy(it) && (it.images == null || it.imagesError)).slice(0, 10).forEach(it => enrich(it));
+  [...collection, ...wishlist].filter(it => !isLegacy(it) && (it.images == null || it.imagesError || !it.tracklist)).slice(0, 12).forEach(it => enrich(it));
 })();
 </script>
 </body>
