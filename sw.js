@@ -1,9 +1,9 @@
 // Meus Vinis: cache local de imagens, dados e do próprio app
-const VERSAO = 'v11';
+const VERSAO = 'v12';
 const APP = 'app-' + VERSAO;
 const IMAGENS = 'imagens-v1';
 const DADOS = 'dados-v1';
-const ARQUIVOS_APP = ['./', './index.html', './icon.png', './zxing.min.js',
+const ARQUIVOS_APP = ['./', './index.html', './firebase-config.js', './icon.png', './zxing.min.js',
   './fonts/instrument-sans-latin-wght-normal.woff2', './fonts/instrument-sans-latin-ext-wght-normal.woff2',
   './scanner/zxing-wasm-reader.js', './scanner/zxing_reader.wasm'];
 
@@ -41,6 +41,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(cacheWithTTL(req, DADOS, VALIDADE_DADOS));
     return;
   }
+  // SDK do Firebase (versão fixa no endereço, não muda)
+  if (host === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) { e.respondWith(cacheFirst(req, APP)); return; }
   if (host === 'i.discogs.com' || host.endsWith('.discogs.com') && req.destination === 'image') { e.respondWith(cacheFirst(req, IMAGENS)); return; }
   if (host === 'api.discogs.com') { e.respondWith(cacheWithTTL(req, DADOS, url.pathname.includes('/search') ? VALIDADE_BUSCA : VALIDADE_DADOS)); return; }
   if (host === 'musicbrainz.org') {

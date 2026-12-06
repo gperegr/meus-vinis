@@ -19,8 +19,24 @@ Catálogo pessoal de discos de vinil, feito para o iPhone em tela cheia.
 - Capa que voa da grade até a tela do disco; disco gira quando a capa dupla está aberta; foto do selo quando existir; cor do vinil a partir da descrição da edição
 - Busca enquanto você digita (debounce), descartando buscas antigas da fila
 - A coleção fica salva no próprio navegador (localStorage)
+- Sincronização entre aparelhos com login do Google (Firebase Authentication + Cloud Firestore): cada disco é um documento em `users/{uid}/discos`, vale a alteração mais nova e as exclusões também sincronizam. A configuração do projeto fica em `firebase-config.js`
 - Cache local com service worker: imagens ficam guardadas no aparelho; respostas das APIs são reaproveitadas (buscas por 3 dias, dados dos discos por 30 dias)
 
 ## Usar no iPhone
 
 Abra o endereço do GitHub Pages no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". O app passa a abrir em tela cheia, com ícone próprio.
+
+## Regras do Firestore
+
+Cole em Firestore Database › Regras:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```

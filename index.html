@@ -542,6 +542,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="firebase-config.js"></script>
 <script>
 (() => {
   'use strict';
@@ -586,9 +587,133 @@
   /* ---------- Utilidades ---------- */
   function loadKey(k) { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } }
   function load() { return loadKey(KEY); }
-  function save() {
+  function saveLocal() {
     try { localStorage.setItem(KEY, JSON.stringify(collection)); localStorage.setItem(WISH_KEY, JSON.stringify(wishlist)); }
     catch (e) { toast('Não foi possível salvar'); }
+  }
+  function save() { saveLocal(); if (!applyingRemote) queuePush(); }
+
+  /* ---------- Sincronização entre aparelhos (login do Google + Firebase) ---------- */
+  // Cada disco vira um documento em users/{uid}/discos/{id}. Vale a alteração mais nova (campo u).
+  // Discos apagados viram um registro "deleted", para sumirem também nos outros aparelhos.
+  const SYNC_KEY = 'catalogo-vinis-sync', HASH_KEY = 'catalogo-vinis-sync-hash';
+  const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
+  let fb = null, fbUser = null, syncTimer = 0, applyingRemote = false, unsubRemote = null;
+  const loadHash = () => { try { return JSON.parse(localStorage.getItem(HASH_KEY) || '{}'); } catch (e) { return {}; } };
+  let syncHash = loadHash();
+  const fbConfig = () => (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) ? window.FIREBASE_CONFIG : null;
+  const docId = id => String(id).replace(/\//g, '_');
+  function hashOf(it, list) {
+    const str = list + JSON.stringify(it, (k, v) => (k === 'u' || k === 'imagesError') ? undefined : v);
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+    return String(h);
+  }
+  async function loadFirebase() {
+    if (fb) return fb;
+    const [app, auth, fs] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
+    const a = app.initializeApp(fbConfig());
+    const au = auth.getAuth(a);
+    au.languageCode = 'pt-BR';
+    await auth.setPersistence(au, auth.browserLocalPersistence).catch(() => {});
+    fb = { auth: au, db: fs.getFirestore(a), A: auth, F: fs };
+    auth.onAuthStateChanged(au, onUser);
+    auth.getRedirectResult(au).catch(() => {});
+    return fb;
+  }
+  async function signIn() {
+    if (!fbConfig()) { toast('A sincronização ainda não foi configurada'); return; }
+    try {
+      const f = await loadFirebase();
+      localStorage.setItem(SYNC_KEY, '1');
+      const prov = new f.A.GoogleAuthProvider();
+      prov.setCustomParameters({ prompt: 'select_account' });
+      try { await f.A.signInWithPopup(f.auth, prov); }
+      catch (e) {
+        // Se a janela de login não puder abrir (alguns modos de tela cheia), tenta pelo redirecionamento
+        if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code)) await f.A.signInWithRedirect(f.auth, prov);
+        else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') throw e;
+      }
+    } catch (e) { console.error(e); toast('Não foi possível entrar com o Google'); }
+  }
+  async function signOutSync() {
+    if (unsubRemote) { unsubRemote(); unsubRemote = null; }
+    if (fb) await fb.A.signOut(fb.auth).catch(() => {});
+    localStorage.removeItem(SYNC_KEY);
+    syncHash = {}; localStorage.removeItem(HASH_KEY);
+    toast('Sincronização desligada. Seus discos continuam neste aparelho.');
+  }
+  function onUser(u) {
+    fbUser = u;
+    if (unsubRemote) { unsubRemote(); unsubRemote = null; }
+    if (!u) return;
+    const F = fb.F;
+    let first = true;
+    unsubRemote = F.onSnapshot(F.collection(fb.db, 'users', u.uid, 'discos'), snap => {
+      applyRemote(snap);
+      if (first) { first = false; queuePush(0); toast('Coleção sincronizada'); }
+    }, err => { console.error(err); toast('Erro na sincronização'); });
+  }
+  function applyRemote(snap) {
+    const local = new Map();
+    collection.forEach(it => local.set(it.id, ['col', it]));
+    wishlist.forEach(it => local.set(it.id, ['wish', it]));
+    let changed = false;
+    snap.docChanges().forEach(ch => {
+      if (ch.type === 'removed') return;
+      const d = ch.doc.data(), id = d.id || ch.doc.id, cur = local.get(id);
+      if (cur && (cur[1].u || 0) >= (d.u || 0)) return; // a versão daqui é igual ou mais nova
+      if (cur) { if (cur[0] === 'col') collection = collection.filter(x => x.id !== id); else wishlist = wishlist.filter(x => x.id !== id); }
+      if (d.deleted) { delete syncHash[id]; changed = true; return; }
+      const it = d.item; it.u = d.u;
+      (d.list === 'wish' ? wishlist : collection).push(it);
+      syncHash[id] = hashOf(it, d.list);
+      changed = true;
+    });
+    if (!changed) return;
+    applyingRemote = true; saveLocal(); applyingRemote = false;
+    localStorage.setItem(HASH_KEY, JSON.stringify(syncHash));
+    render();
+    if (dItem) { const n = findItem(dItem.id); if (n) { dItem = n; renderDetail(true); } else closeDetail(); }
+  }
+  function queuePush(ms = 1500) {
+    if (!fbUser) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(pushChanges, ms);
+  }
+  // Envia só o que mudou desde o último envio (comparando uma "impressão digital" de cada disco)
+  async function pushChanges() {
+    if (!fbUser || !fb) return;
+    const F = fb.F, batch = F.writeBatch(fb.db), now = Date.now(), seen = new Set(), next = { ...syncHash };
+    let n = 0;
+    for (const [list, arr] of [['col', collection], ['wish', wishlist]]) for (const it of arr) {
+      seen.add(it.id);
+      const h = hashOf(it, list);
+      if (next[it.id] === h || n >= 400) continue;
+      it.u = Math.max(now, (it.u || 0) + 1);
+      batch.set(F.doc(fb.db, 'users', fbUser.uid, 'discos', docId(it.id)), { id: it.id, list, u: it.u, item: JSON.parse(JSON.stringify(it)) });
+      next[it.id] = h; n++;
+    }
+    for (const id of Object.keys(next)) if (!seen.has(id) && n < 400) {
+      batch.set(F.doc(fb.db, 'users', fbUser.uid, 'discos', docId(id)), { id, deleted: true, u: now });
+      delete next[id]; n++;
+    }
+    if (!n) return;
+    try {
+      await batch.commit();
+      syncHash = next;
+      localStorage.setItem(HASH_KEY, JSON.stringify(syncHash));
+      saveLocal();
+      if (n >= 400) queuePush(300);
+    } catch (e) { console.error(e); queuePush(20000); }
+  }
+  function syncMenu() {
+    if (!fbConfig()) { toast('A sincronização ainda não foi configurada'); return; }
+    if (!fbUser) { signIn(); return; }
+    actionSheet([
+      { title: `Sincronizando com ${fbUser.email || 'sua conta Google'}`, items: [{ act: 'syncnow', label: 'Sincronizar agora' }, { act: 'signout', label: 'Desligar sincronização', cls: 'danger' }] },
+      { items: [{ act: 'cancel', label: 'Fechar', cls: 'strong' }] }
+    ], act => { if (act === 'syncnow') { pushChanges(); toast('Sincronizando…'); } if (act === 'signout') signOutSync(); }, view === 'cf');
   }
   const activeList = () => mode === 'wish' ? wishlist : collection;
   const findItem = id => collection.find(a => a.id === id) || wishlist.find(a => a.id === id);
@@ -1996,11 +2121,13 @@
       { title: 'Ordenar por', items: S.map(([k, l]) => ({ act: 's:' + k, label: l, check: sortBy === k })) },
       { title: 'Agrupar na grade', items: G.map(([k, l]) => ({ act: 'g:' + k, label: l, check: groupBy === k })) },
       { items: [{ act: 'stats', label: 'Estatísticas da coleção' },
+                { act: 'sync', label: fbUser ? 'Sincronização: ligada' : 'Sincronizar com Google' },
                 { act: 'discogs', label: dgToken() ? 'Discogs: conectado' : 'Conectar Discogs (código de barras)' }] },
       { items: [{ act: 'cancel', label: 'Fechar', cls: 'strong' }] }
     ], act => {
       if (act === 'stats') { openStats(); return; }
       if (act === 'discogs') { connectDiscogs(); return; }
+      if (act === 'sync') { syncMenu(); return; }
       const [kind, val] = act.split(':');
       if (kind === 's') { sortBy = val; localStorage.setItem(SORT_KEY, val); }
       if (kind === 'g') { groupBy = val; localStorage.setItem(GROUP_KEY, val); }
@@ -2109,6 +2236,7 @@
   /* ---------- Início ---------- */
   setLabels(showLabels);
   setView(view);
+  if (fbConfig() && localStorage.getItem(SYNC_KEY)) loadFirebase().catch(() => {});
   window.addEventListener('resize', queueDiscs);
   // Completa os discos salvos que ainda não têm as imagens; os demais vêm do aparelho
   [...collection, ...wishlist].filter(it => !isLegacy(it) && (it.images == null || it.imagesError || !it.tracklist)).slice(0, 12).forEach(it => enrich(it));
