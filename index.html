@@ -134,7 +134,11 @@
   .scan-top b { font-size: 17px; font-weight: 600; }
   .scan-top button { color: #fff; font-size: 16px; font-weight: 500; padding: 6px; }
   .scan-msg { position: absolute; left: 0; right: 0; top: calc(44% + min(21vw, 85px) + 22px); text-align: center; font-size: 15px; padding: 0 32px; line-height: 1.4; }
-  .scan-sub { position: absolute; left: 0; right: 0; bottom: calc(var(--sab) + 28px); text-align: center; font-size: 12px; color: rgba(255,255,255,.65); padding: 0 32px; line-height: 1.45; }
+  .scan-bottom { position: absolute; left: 0; right: 0; bottom: calc(var(--sab) + 22px); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 32px; }
+  .scan-type { color: #fff; font-size: 15px; font-weight: 500; padding: 10px 18px; border-radius: 22px; border: 1px solid rgba(255,255,255,.45); background: rgba(0,0,0,.25); }
+  .scan-sub { text-align: center; font-size: 12px; color: rgba(255,255,255,.65); line-height: 1.45; }
+  #scanTorch { font-size: 14px; }
+  #scanTorch.on { color: #FFD60A; }
 
   /* ---------- Resultados da busca ---------- */
   .results { margin-top: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
@@ -524,9 +528,16 @@
 <div class="scanner" id="scanner" hidden>
   <video id="scanVideo" playsinline muted autoplay></video>
   <div class="scan-frame"></div>
-  <div class="scan-top"><b>Ler código de barras</b><button id="scanClose">Cancelar</button></div>
-  <p class="scan-msg" id="scanMsg">Aponte para o código de barras do disco</p>
-  <p class="scan-sub">Discos antigos, de antes dos anos 80, costumam não ter código. Nesses casos, busque pelo nome.</p>
+  <div class="scan-top">
+    <button id="scanTorch" hidden aria-label="Lanterna">Lanterna</button>
+    <b>Ler código de barras</b>
+    <button id="scanClose">Cancelar</button>
+  </div>
+  <p class="scan-msg" id="scanMsg">Abrindo a câmera…</p>
+  <div class="scan-bottom">
+    <button class="scan-type" id="scanType">Digitar código</button>
+    <p class="scan-sub">Discos antigos, de antes dos anos 80, costumam não ter código. Nesses casos, busque pelo nome.</p>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1059,6 +1070,126 @@
     if (c.length === 12) v.add('0' + c);
     return [...v];
   }
+  /* ---------- Discogs (opcional): o maior cadastro de códigos de barras de vinil ---------- */
+  const DG = 'https://api.discogs.com', DG_KEY = 'catalogo-vinis-discogs';
+  const dgToken = () => localStorage.getItem(DG_KEY) || '';
+  let dgLast = 0, dgFound = [];
+  async function dg(path) {
+    const wait = dgLast + 1100 - Date.now();
+    if (wait > 0) await sleep(wait);
+    dgLast = Date.now();
+    const r = await fetch(DG + path + (path.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(dgToken()), { headers: { Accept: 'application/json' } });
+    if (r.status === 401) { const e = new Error('Discogs 401'); e.auth = true; throw e; }
+    if (!r.ok) throw new Error('Discogs ' + r.status);
+    return r.json();
+  }
+  const DG_COUNTRY = { Brazil: 'Brasil', US: 'EUA', USA: 'EUA', UK: 'Reino Unido', Europe: 'Europa', Germany: 'Alemanha', Japan: 'Japão',
+    France: 'França', Italy: 'Itália', Spain: 'Espanha', Portugal: 'Portugal', Netherlands: 'Holanda', Canada: 'Canadá', Argentina: 'Argentina',
+    Mexico: 'México', Australia: 'Austrália', Worldwide: 'Mundial', 'UK & Europe': 'Reino Unido e Europa', 'USA & Europe': 'EUA e Europa' };
+  // "Artista - Título" (o Discogs junta os dois; artistas repetidos ganham " (2)")
+  function dgSplit(t) {
+    const i = String(t || '').indexOf(' - ');
+    const clean = x => x.replace(/\s*\(\d+\)$/, '').replace(/\*$/, '').trim();
+    return i < 0 ? { artist: '', title: clean(t || '') } : { artist: clean(t.slice(0, i)), title: clean(t.slice(i + 3)) };
+  }
+  function dgMedia(fmts, qty) {
+    const f = (fmts || []).join(' ');
+    const size = /7"/.test(f) ? '7" Vinyl' : /10"/.test(f) ? '10" Vinyl' : /vinyl|lp/i.test(f) ? '12" Vinyl' : ((fmts || [])[0] || '');
+    return Array.from({ length: Math.max(1, parseInt(qty) || 1) }, () => ({ format: size, tracks: 0 }));
+  }
+  function dgMeta(r) {
+    return [r.year, DG_COUNTRY[r.country] || r.country, formatSummary({ media: dgMedia(r.format, r.format_quantity) }), (r.label || [])[0], r.catno].filter(Boolean).join(' · ');
+  }
+  function renderDiscogs() {
+    groupsFound = []; openGroup = -1;
+    $resList.innerHTML = dgFound.map((r, i) => {
+      const n = dgSplit(r.title);
+      return `<div class="grp"><button class="res" data-dg="${i}">
+        <div class="th"><img src="${esc(r.thumb || r.cover_image || '')}" alt="" loading="lazy" onerror="this.classList.add('broken')"></div>
+        <div class="tx"><div class="rt">${esc(n.title)}</div><div class="ra">${esc(n.artist)}</div><div class="rm">${esc(dgMeta(r))}</div></div>
+        <span class="add">+</span></button></div>`;
+    }).join('');
+  }
+  function addDiscogs(r) {
+    if (!r) return;
+    const id = 'dg:' + r.id;
+    if (collection.some(a => a.id === id)) { toast('Você já tem essa edição'); return; }
+    const w = wishlist.find(a => a.id === id);
+    if (w) { if (mode === 'wish') { toast('Essa edição já está nos desejos'); return; } closeSheet(); moveToCollection(w); return; }
+    const n = dgSplit(r.title);
+    const it = {
+      id, dg: r.id, rg: '', source: 'discogs',
+      title: n.title, artist: n.artist, year: String(r.year || ''), country: DG_COUNTRY[r.country] || r.country || '',
+      label: (r.label || [])[0] || '', media: dgMedia(r.format, r.format_quantity), tracks: 0,
+      genre: (r.style || [])[0] || (r.genre || [])[0] || '', images: null, wideIds: [], disambiguation: '', plays: 0,
+      cover: r.cover_image || r.thumb || '', coverFallback: r.thumb || '', added: Date.now()
+    };
+    activeList().unshift(it);
+    save();
+    $q.value = ''; $qClear.hidden = true; closeResults(); $q.blur();
+    current = 0; closeSheet(); window.scrollTo({ top: 0 });
+    render(); toast(mode === 'wish' ? 'Adicionado aos desejos' : 'Adicionado à coleção');
+    enrich(it);
+  }
+  // Detalhes do Discogs: faixas por lado, gênero, cor do vinil e imagens (frente, verso e demais)
+  async function enrichDiscogs(it) {
+    const j = await dg(`/releases/${it.dg}`);
+    const toMs = d => { const m = /^(\d+):(\d{2})$/.exec(d || ''); return m ? (+m[1] * 60 + +m[2]) * 1000 : 0; };
+    it.tracklist = [{ format: '', title: '', tracks: (j.tracklist || []).filter(t => (t.type_ || 'track') === 'track')
+      .map(t => ({ n: t.position || '', t: t.title || '', l: toMs(t.duration) })) }];
+    it.tracks = it.tracklist[0].tracks.length || it.tracks;
+    if (!it.genre) it.genre = (j.styles || [])[0] || (j.genres || [])[0] || '';
+    it.disambiguation = (j.formats || []).map(f => [f.text, ...(f.descriptions || [])].filter(Boolean).join(' ')).join(' ');
+    const imgs = j.images || [];
+    if (imgs.length) {
+      it.images = imgs.map((x, k) => ({
+        id: 'dg' + k, comment: '',
+        types: x.type === 'primary' ? ['Front'] : k === 1 ? ['Back'] : ['Other'],
+        front: x.type === 'primary', back: x.type !== 'primary' && k === 1,
+        large: x.uri, mid: x.uri, small: x.uri150 || x.uri
+      }));
+      const fr = it.images.find(x => x.front); if (fr) it.cover = fr.mid;
+    } else it.images = [];
+    it.imagesError = false;
+  }
+  function connectDiscogs() {
+    const cur = dgToken();
+    const t = prompt(cur
+      ? 'Discogs conectado. Para desconectar, apague o token e toque em OK.'
+      : 'Cole aqui seu token pessoal do Discogs.\n\nComo pegar: entre em discogs.com, vá em Settings › Developers e toque em "Generate new token".', cur);
+    if (t === null) return;
+    const v = t.trim();
+    if (v) { localStorage.setItem(DG_KEY, v); toast('Discogs conectado'); }
+    else { localStorage.removeItem(DG_KEY); toast('Discogs desconectado'); }
+  }
+
+  // Catálogo da Apple (iTunes): acha o álbum pelo código UPC/EAN. Usa JSONP, que funciona em qualquer navegador.
+  function jsonp(url, ms = 7000) {
+    return new Promise((res, rej) => {
+      const cb = '__mv' + Math.random().toString(36).slice(2);
+      const el = document.createElement('script');
+      const done = (fn, v) => { clearTimeout(t); delete window[cb]; el.remove(); fn(v); };
+      const t = setTimeout(() => done(rej, new Error('timeout')), ms);
+      window[cb] = data => done(res, data);
+      el.onerror = () => done(rej, new Error('jsonp'));
+      el.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cb;
+      document.head.appendChild(el);
+    });
+  }
+  async function albumFromUPC(code) {
+    for (const v of barcodeVariants(code)) {
+      try {
+        const j = await jsonp(`https://itunes.apple.com/lookup?upc=${v}&entity=album`);
+        const a = (j.results || []).find(x => x.collectionName);
+        if (a) return {
+          title: a.collectionName.replace(/\s*[(\[][^)\]]*(deluxe|remaster|expanded|edition|version|anniversary|bonus)[^)\]]*[)\]]/ig, '').trim(),
+          artist: a.artistName || ''
+        };
+      } catch (e) { /* tenta a próxima variação */ }
+    }
+    return null;
+  }
+
   async function searchBarcode(code, auto) {
     const seq = ++searchSeq;
     $results.hidden = false;
@@ -1067,9 +1198,55 @@
       const q = '(' + barcodeVariants(code).map(v => 'barcode:' + v).join(' OR ') + ')';
       const rels = await runSearch(q, false, () => seq === searchSeq);
       if (seq !== searchSeq) return;
+      if (!rels.length && dgToken()) {
+        // Não está no MusicBrainz: procura no Discogs, que tem muito mais vinil
+        $resStatus.textContent = `Procurando o código ${code} no Discogs…`;
+        try {
+          let res = [];
+          for (const v of barcodeVariants(code)) {
+            const j = await dg(`/database/search?type=release&barcode=${v}&per_page=25`);
+            if (seq !== searchSeq) return;
+            res = j.results || [];
+            if (res.length) break;
+          }
+          if (res.length) {
+            dgFound = res;
+            if (auto && res.length === 1) {
+              const id = 'dg:' + res[0].id;
+              const owned = collection.find(a => a.id === id), wanted = wishlist.find(a => a.id === id);
+              if (owned || (wanted && mode === 'wish')) { closeSheet(); toast(owned ? 'Você já tem esse disco' : 'Já está nos desejos'); openDetail(id); return; }
+              addDiscogs(res[0]); return;
+            }
+            renderDiscogs();
+            $resStatus.textContent = `Código ${code}: ${res.length} ${res.length === 1 ? 'edição' : 'edições'} no Discogs`;
+            return;
+          }
+        } catch (e) {
+          if (seq !== searchSeq) return;
+          if (e.auth) { $resStatus.textContent = 'O token do Discogs não foi aceito. Confira em Organizar › Discogs.'; return; }
+        }
+      }
       if (!rels.length) {
+        // O código não está no MusicBrainz: descobre o álbum pelo catálogo da Apple
+        // e mostra as edições dele para você escolher a sua
+        $resStatus.textContent = `Código ${code} sem cadastro exato. Procurando o álbum…`;
+        const alb = await albumFromUPC(code);
+        if (seq !== searchSeq) return;
+        if (alb) {
+          const term = `${alb.title} ${alb.artist}`;
+          let rels2 = await runSearch(buildQuery(term, false), onlyVinyl, () => seq === searchSeq);
+          if (seq !== searchSeq) return;
+          if (!rels2.length) { rels2 = await runSearch(buildQuery(term, true), false, () => seq === searchSeq); if (seq !== searchSeq) return; }
+          if (rels2.length) {
+            groupsFound = groupReleases(rels2); openGroup = 0; renderResults();
+            $resStatus.textContent = `Escolha a sua edição de “${alb.title}”`;
+            return;
+          }
+        }
         groupsFound = []; openGroup = -1; renderResults();
-        $resStatus.textContent = `Código ${code} não encontrado. Busque pelo nome do álbum.`;
+        $resStatus.textContent = dgToken()
+          ? `Código ${code} não encontrado. Busque pelo nome do álbum.`
+          : `Código ${code} não está no MusicBrainz. Conecte o Discogs (em Organizar) para achar muito mais vinis pelo código, ou busque pelo nome.`;
         if (auto) toast('Código não encontrado');
         return;
       }
@@ -1095,70 +1272,158 @@
     }
   }
 
-  const $scanner = $('#scanner'), $scanVideo = $('#scanVideo'), $scanMsg = $('#scanMsg');
-  let scanSession = null, scanDone = false;
+  const $scanner = $('#scanner'), $scanVideo = $('#scanVideo'), $scanMsg = $('#scanMsg'), $scanTorch = $('#scanTorch');
+  const FORMATS_NATIVE = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
+  const FORMATS_WASM = ['EAN13', 'EAN8', 'UPCA', 'UPCE'];
+  let scanSession = null, scanDone = false, scanToken = 0;
+
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      const el = document.createElement('script');
+      el.src = src; el.onload = res; el.onerror = () => rej(new Error(src));
+      document.head.appendChild(el);
+    });
+  }
+  // Leitor principal: ZXing compilado em WebAssembly (rápido e preciso), incluído no app
+  let wasmReady = null;
+  function loadWasmReader() {
+    if (!wasmReady) wasmReady = (async () => {
+      if (!window.ZXingWASM) await loadScript('scanner/zxing-wasm-reader.js');
+      const Z = window.ZXingWASM;
+      await Z.prepareZXingModule({
+        overrides: { locateFile: (path, prefix) => path.endsWith('.wasm') ? new URL('scanner/zxing_reader.wasm', location.href).href : prefix + path },
+        fireImmediately: true
+      });
+      return Z;
+    })().catch(e => { wasmReady = null; throw e; });
+    return wasmReady;
+  }
+  // Reserva: ZXing em JavaScript
   let zxingLoad = null;
   function loadZXing() {
     if (window.ZXing) return Promise.resolve(window.ZXing);
-    if (!zxingLoad) zxingLoad = new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = 'zxing.min.js';
-      s.onload = () => res(window.ZXing);
-      s.onerror = () => { zxingLoad = null; rej(new Error('zxing')); };
-      document.head.appendChild(s);
-    });
+    if (!zxingLoad) zxingLoad = loadScript('zxing.min.js').then(() => window.ZXing).catch(e => { zxingLoad = null; throw e; });
     return zxingLoad;
   }
-  const CAMERA = { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
 
-  // Leitor nativo do navegador, quando existir (Chrome/Android)
-  async function nativeScan() {
-    const stream = await navigator.mediaDevices.getUserMedia(CAMERA);
-    $scanVideo.srcObject = stream;
-    await $scanVideo.play().catch(() => {});
-    const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-    let alive = true;
-    (async () => {
-      while (alive) {
-        try { const r = await det.detect($scanVideo); if (r.length) { onCode(r[0].rawValue); return; } } catch (e) { /* quadro ainda não pronto */ }
-        await sleep(120);
-      }
-    })();
-    return { stop() { alive = false; stream.getTracks().forEach(t => t.stop()); $scanVideo.srcObject = null; } };
-  }
-  // ZXing, incluído no app, para o Safari do iPhone
-  async function zxingScan() {
+  // Escolhe o melhor leitor disponível neste aparelho
+  async function pickEngine() {
+    if ('BarcodeDetector' in window) {
+      try {
+        const sup = await BarcodeDetector.getSupportedFormats();
+        if (sup.includes('ean_13')) {
+          const det = new BarcodeDetector({ formats: FORMATS_NATIVE.filter(f => sup.includes(f)) });
+          return { name: 'nativo', read: async c => (await det.detect(c))[0]?.rawValue || null };
+        }
+      } catch (e) { /* segue para o próximo */ }
+    }
+    try {
+      const Z = await loadWasmReader();
+      return { name: 'wasm', read: async (c, ctx) => {
+        const img = ctx.getImageData(0, 0, c.width, c.height);
+        const r = await Z.readBarcodes(img, { formats: FORMATS_WASM, tryHarder: true, maxNumberOfSymbols: 1 });
+        const hit = r.find(x => x.isValid && x.text);
+        return hit ? hit.text : null;
+      } };
+    } catch (e) { /* segue para o próximo */ }
     const Z = await loadZXing();
+    const reader = new Z.MultiFormatReader();
     const hints = new Map();
     hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E]);
     hints.set(Z.DecodeHintType.TRY_HARDER, true);
-    const reader = new Z.BrowserMultiFormatReader(hints, 250);
-    await reader.decodeFromConstraints(CAMERA, $scanVideo, res => { if (res) onCode(res.getText()); });
-    return { stop() { try { reader.reset(); } catch (e) { /* já parado */ } } };
+    reader.setHints(hints);
+    return { name: 'js', read: async c => {
+      try { return reader.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText(); }
+      catch (e) { return null; }
+    } };
+  }
+
+  // Câmera traseira em alta resolução; zoom 2x quando possível, para ler de uns 20 cm
+  // (a câmera principal dos iPhones Pro não foca muito de perto)
+  async function startCamera() {
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    } catch (e) {
+      if (e && e.name === 'OverconstrainedError') stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } });
+      else throw e;
+    }
+    $scanVideo.muted = true;
+    $scanVideo.setAttribute('playsinline', '');
+    $scanVideo.srcObject = stream;
+    await $scanVideo.play().catch(() => {});
+    const track = stream.getVideoTracks()[0];
+    let torch = false;
+    try {
+      const caps = track.getCapabilities ? track.getCapabilities() : {};
+      const adv = {};
+      if (caps.zoom && caps.zoom.max >= 1.6) adv.zoom = Math.min(2, caps.zoom.max);
+      if (caps.focusMode && caps.focusMode.includes('continuous')) adv.focusMode = 'continuous';
+      if (Object.keys(adv).length) await track.applyConstraints({ advanced: [adv] });
+      torch = !!caps.torch;
+    } catch (e) { /* o aparelho não aceita esses ajustes */ }
+    return { stream, track, torch };
+  }
+
+  // Lê quadro a quadro: a faixa do meio (onde fica a moldura) e, de vez em quando, a imagem inteira
+  function scanLoop(engine, token) {
+    const c = document.createElement('canvas');
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    let n = 0;
+    (async () => {
+      while (token === scanToken && !scanDone) {
+        const v = $scanVideo;
+        if (v.readyState >= 2 && v.videoWidth) {
+          const vw = v.videoWidth, vh = v.videoHeight;
+          const full = n++ % 3 === 2;
+          const cw = full ? vw : Math.round(vw * .92);
+          const ch = full ? vh : Math.round(Math.min(vh, Math.max(vw, vh) * .32));
+          const sx = (vw - cw) / 2, sy = (vh - ch) / 2;
+          const k = Math.min(1, 1400 / Math.max(cw, ch));
+          c.width = Math.round(cw * k); c.height = Math.round(ch * k);
+          ctx.drawImage(v, sx, sy, cw, ch, 0, 0, c.width, c.height);
+          try {
+            const code = await engine.read(c, ctx);
+            if (code && token === scanToken) { onCode(code); return; }
+          } catch (e) { /* quadro ruim; tenta o próximo */ }
+        }
+        await sleep(70);
+      }
+    })();
   }
 
   async function openScanner() {
     if (!navigator.mediaDevices?.getUserMedia) { toast('A câmera não está disponível aqui'); return; }
+    const token = ++scanToken;
     scanDone = false;
-    $scanMsg.textContent = 'Aponte para o código de barras do disco';
+    $scanMsg.textContent = 'Abrindo a câmera…';
+    $scanTorch.hidden = true; $scanTorch.classList.remove('on');
     $scanner.hidden = false;
     document.body.classList.add('lock');
     setTheme('#000000');
     try {
-      let native = false;
-      if ('BarcodeDetector' in window) {
-        try { native = (await BarcodeDetector.getSupportedFormats()).includes('ean_13'); } catch (e) { native = false; }
-      }
-      const session = native ? await nativeScan() : await zxingScan();
-      if ($scanner.hidden) { session.stop(); return; } // cancelado enquanto a câmera abria
-      scanSession = session;
+      const [cam, engine] = await Promise.all([startCamera(), pickEngine()]);
+      if (token !== scanToken || $scanner.hidden) { cam.stream.getTracks().forEach(t => t.stop()); return; }
+      scanSession = cam;
+      $scanTorch.hidden = !cam.torch;
+      $scanMsg.textContent = 'Aponte para o código de barras do disco';
+      setTimeout(() => {
+        if (token === scanToken && !scanDone && !$scanner.hidden)
+          $scanMsg.textContent = 'Afaste o celular uns 20 cm e segure firme. De muito perto, a câmera não foca.';
+      }, 6000);
+      scanLoop(engine, token);
     } catch (e) {
-      closeScanner();
-      toast(e && e.name === 'NotAllowedError' ? 'Permita o acesso à câmera para ler o código' : 'Não foi possível abrir a câmera');
+      if (token !== scanToken) return;
+      const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      $scanMsg.textContent = denied
+        ? 'Sem permissão para usar a câmera. Libere em Ajustes › Safari › Câmera, ou digite o código.'
+        : 'Não foi possível abrir a câmera. Você pode digitar o código.';
     }
   }
   function closeScanner() {
-    if (scanSession) { scanSession.stop(); scanSession = null; }
+    scanToken++;
+    if (scanSession) { scanSession.stream.getTracks().forEach(t => t.stop()); scanSession = null; }
+    $scanVideo.srcObject = null;
     $scanner.hidden = true;
     if (!anyOverlay()) document.body.classList.remove('lock');
     if (!$detail.classList.contains('open')) setTheme(view === 'cf' ? DARK : LIGHT);
@@ -1180,6 +1445,24 @@
   }
   $('#scanBtn').addEventListener('click', openScanner);
   $('#scanClose').addEventListener('click', closeScanner);
+  $('#scanType').addEventListener('click', () => {
+    closeScanner();
+    if ($sheet.hidden) openSheet();
+    $q.value = ''; $qClear.hidden = true; updateSheet();
+    $q.setAttribute('inputmode', 'numeric');
+    $q.placeholder = 'Digite os números do código';
+    $q.focus();
+  });
+  $q.addEventListener('blur', () => {
+    if ($q.getAttribute('inputmode') === 'numeric' && !isBarcode($q.value)) {
+      $q.removeAttribute('inputmode'); $q.placeholder = 'Álbum e artista, ou código';
+    }
+  });
+  $scanTorch.addEventListener('click', async () => {
+    if (!scanSession) return;
+    const on = !$scanTorch.classList.contains('on');
+    try { await scanSession.track.applyConstraints({ advanced: [{ torch: on }] }); $scanTorch.classList.toggle('on', on); } catch (e) { /* sem lanterna */ }
+  });
 
   async function search(term) {
     if (isBarcode(term)) return searchBarcode(onlyDigits(term), false);
@@ -1262,6 +1545,8 @@
   });
   function closeResults() { searchSeq++; groupsFound = []; openGroup = -1; $results.hidden = true; $resList.innerHTML = ''; }
   $resList.addEventListener('click', e => {
+    const dgb = e.target.closest('[data-dg]');
+    if (dgb) { addDiscogs(dgFound[+dgb.dataset.dg]); return; }
     const ed = e.target.closest('.ed');
     if (ed) { addRelease(groupsFound[+ed.dataset.g]?.eds[+ed.dataset.e]); return; }
     const h = e.target.closest('.res');
@@ -1312,7 +1597,11 @@
   async function enrich(it) {
     if (isLegacy(it) || enriching.has(it.id)) return;
     enriching.add(it.id);
-    if (it.images == null || it.imagesError) try {
+    if (it.dg) {
+      if (it.images == null || it.imagesError || !it.tracklist) {
+        try { await enrichDiscogs(it); } catch (e) { it.imagesError = true; }
+      }
+    } else if (it.images == null || it.imagesError) try {
       const r = await fetch(`${CAA}/release/${it.id}`, { headers: { Accept: 'application/json' } });
       if (r.ok) { const j = await r.json(); it.images = (j.images || []).map(mapImg); }
       else if (r.status === 404) it.images = [];
@@ -1577,7 +1866,7 @@
       ${tracksHTML(it)}
       ${thumbs.length ? `<div class="sec-head"><b>${secTitle}</b><span>${thumbs.length} ${thumbs.length === 1 ? 'item' : 'itens'}</span></div>
       <div class="strip" id="dStrip">${thumbs.join('')}</div>` : ''}
-      ${hasRealImages ? '<p class="credit">Imagens do Cover Art Archive (MusicBrainz)</p>' : ''}
+      ${it.dg ? '<p class="credit">Dados e imagens do Discogs</p>' : hasRealImages ? '<p class="credit">Imagens do Cover Art Archive (MusicBrainz)</p>' : ''}
     </div></div>`;
     bindStage();
     fitStage();
@@ -1706,10 +1995,12 @@
     actionSheet([
       { title: 'Ordenar por', items: S.map(([k, l]) => ({ act: 's:' + k, label: l, check: sortBy === k })) },
       { title: 'Agrupar na grade', items: G.map(([k, l]) => ({ act: 'g:' + k, label: l, check: groupBy === k })) },
-      { items: [{ act: 'stats', label: 'Estatísticas da coleção' }] },
+      { items: [{ act: 'stats', label: 'Estatísticas da coleção' },
+                { act: 'discogs', label: dgToken() ? 'Discogs: conectado' : 'Conectar Discogs (código de barras)' }] },
       { items: [{ act: 'cancel', label: 'Fechar', cls: 'strong' }] }
     ], act => {
       if (act === 'stats') { openStats(); return; }
+      if (act === 'discogs') { connectDiscogs(); return; }
       const [kind, val] = act.split(':');
       if (kind === 's') { sortBy = val; localStorage.setItem(SORT_KEY, val); }
       if (kind === 'g') { groupBy = val; localStorage.setItem(GROUP_KEY, val); }

@@ -1,10 +1,11 @@
 // Meus Vinis: cache local de imagens, dados e do próprio app
-const VERSAO = 'v9';
+const VERSAO = 'v11';
 const APP = 'app-' + VERSAO;
 const IMAGENS = 'imagens-v1';
 const DADOS = 'dados-v1';
 const ARQUIVOS_APP = ['./', './index.html', './icon.png', './zxing.min.js',
-  './fonts/instrument-sans-latin-wght-normal.woff2', './fonts/instrument-sans-latin-ext-wght-normal.woff2'];
+  './fonts/instrument-sans-latin-wght-normal.woff2', './fonts/instrument-sans-latin-ext-wght-normal.woff2',
+  './scanner/zxing-wasm-reader.js', './scanner/zxing_reader.wasm'];
 
 const DIA = 24 * 60 * 60 * 1000;
 const VALIDADE_BUSCA = 3 * DIA;      // respostas de busca do MusicBrainz
@@ -40,6 +41,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(cacheWithTTL(req, DADOS, VALIDADE_DADOS));
     return;
   }
+  if (host === 'i.discogs.com' || host.endsWith('.discogs.com') && req.destination === 'image') { e.respondWith(cacheFirst(req, IMAGENS)); return; }
+  if (host === 'api.discogs.com') { e.respondWith(cacheWithTTL(req, DADOS, url.pathname.includes('/search') ? VALIDADE_BUSCA : VALIDADE_DADOS)); return; }
   if (host === 'musicbrainz.org') {
     const ttl = url.pathname.endsWith('/release') ? VALIDADE_BUSCA : VALIDADE_DADOS;
     e.respondWith(cacheWithTTL(req, DADOS, ttl));
