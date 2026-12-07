@@ -20,6 +20,7 @@
   })();
 </script>
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <title>Meus Vinis</title>
 <style>
@@ -59,6 +60,19 @@
     transition: background .35s, color .35s;
   }
   body.lock { overflow: hidden; }
+  /* Celular deitado: o app é só vertical (o iPhone não deixa um app da web travar a rotação) */
+  .rotate { display: none; }
+  @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+    .rotate { display: flex; position: fixed; inset: 0; z-index: 1000; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      background: #0D0D0D; color: #F2F2F2; font-size: 15px; }
+    .rotate svg { animation: rotBack 2.4s cubic-bezier(.4,0,.2,1) infinite; }
+    body > :not(.rotate) { visibility: hidden; }
+  }
+  @keyframes rotBack { 0%, 25% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } }
+  /* Com menu ou painel aberto, a página do fundo não rola */
+  html { scrollbar-gutter: stable; }
+  html.locked, html.locked body { overflow: hidden; overscroll-behavior: none; }
+  .sheet-body, .menu-box, .lb-track { overscroll-behavior: contain; }
   button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
   a { color: inherit; text-decoration: none; }
   img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
@@ -583,6 +597,8 @@
     </div>
   </div>
 </div>
+
+<div class="rotate" aria-live="polite"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><rect x="13" y="4" width="18" height="36" rx="4" stroke="currentColor" stroke-width="2"/><path d="M19.5 35h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Vire o celular na vertical</div>
 
 <div class="cf-bg" id="cfBg" hidden><i></i><i></i></div>
 
@@ -1380,6 +1396,46 @@
     queueDiscs();
   }
   window.addEventListener('resize', onScroll);
+
+  // Trava a rolagem do fundo enquanto houver menu, painel ou tela por cima.
+  // overflow: hidden resolve no computador; no iPhone, o gesto de arrastar é barrado,
+  // exceto dentro de uma área do próprio menu que tenha o que rolar.
+  const overlayOpen = () => !!document.getElementById('aSheet') || !!document.getElementById('stats') || !!document.getElementById('acct') ||
+    !!document.getElementById('settings') || !$('#sheet').hidden || !$('#scanner').hidden || !$('#lightbox').hidden || $('#detail').classList.contains('open');
+  function canScroll(el, dx, dy) {
+    for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      const cs = getComputedStyle(el);
+      if (dy && /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) return true;
+      if (dx && /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) return true;
+      if (cs.touchAction === 'none') return true;   // gestos próprios (girar a capa, etc.)
+    }
+    return false;
+  }
+  let touch0 = null;
+  const onTouchStart = e => { const t = e.touches[0]; touch0 = t ? [t.clientX, t.clientY] : null; };
+  const onTouchMove = e => {
+    if (e.touches.length > 1 || !touch0 || !e.cancelable) return;
+    const t = e.touches[0], dx = Math.abs(t.clientX - touch0[0]), dy = Math.abs(t.clientY - touch0[1]);
+    if (!canScroll(e.target, dx > dy, dy >= dx)) e.preventDefault();
+  };
+  let locked = false;
+  function syncScrollLock() {
+    const on = overlayOpen();
+    if (on === locked) return;
+    locked = on;
+    document.documentElement.classList.toggle('locked', on);
+    if (on) {
+      document.addEventListener('touchstart', onTouchStart, { passive: true });
+      document.addEventListener('touchmove', onTouchMove, { passive: false });
+    } else {
+      document.removeEventListener('touchstart', onTouchStart);
+      document.removeEventListener('touchmove', onTouchMove);
+    }
+  }
+  new MutationObserver(syncScrollLock).observe(document.body, { childList: true });
+  // Android (app instalado): trava na vertical também pelo sistema, quando permitido
+  try { screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait').catch(() => {}); } catch (e) {}
+  ['#sheet', '#scanner', '#lightbox', '#detail'].forEach(sel => new MutationObserver(syncScrollLock).observe($(sel), { attributes: true, attributeFilter: ['hidden', 'class'] }));
   // Safari (iPhone) ignora o bloqueio de zoom da página: barra o gesto de pinça direto
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
   requestAnimationFrame(updateTitle);

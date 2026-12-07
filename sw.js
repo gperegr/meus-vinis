@@ -1,9 +1,9 @@
 // Meus Vinis: cache local de imagens, dados e do próprio app
-const VERSAO = 'v26';
+const VERSAO = 'v27';
 const APP = 'app-' + VERSAO;
 const IMAGENS = 'imagens-v1';
 const DADOS = 'dados-v1';
-const ARQUIVOS_APP = ['./', './index.html', './firebase-config.js', './icon.png', './zxing.min.js',
+const ARQUIVOS_APP = ['./', './index.html', './firebase-config.js', './icon.png', './icon-192.png', './icon-512.png', './manifest.webmanifest', './zxing.min.js',
   './fonts/instrument-sans-latin-wght-normal.woff2', './fonts/instrument-sans-latin-ext-wght-normal.woff2',
   './scanner/zxing-wasm-reader.js', './scanner/zxing_reader.wasm'];
 
