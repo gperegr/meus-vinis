@@ -52,6 +52,7 @@
   html, .sheet-body, .d-scroll, .menu-box { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html, .sheet-body, .d-scroll, .menu-box { scroll-behavior: auto; } }
   .tb-search { display: none; }
+  .d-acts { display: none; }
   /* Sem zoom de pinça nem de toque duplo: só rolagem */
   html { overscroll-behavior-y: contain; touch-action: pan-x pan-y; }
   body {
@@ -74,8 +75,8 @@
   }
   @keyframes rotBack { 0%, 25% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } }
   /* Com menu ou painel aberto, a página do fundo não rola */
-  html { scrollbar-gutter: stable; }
   html.locked, html.locked body { overflow: hidden; overscroll-behavior: none; }
+  html.locked body { padding-right: var(--sbw, 0px); }   /* sem pulo quando a barra de rolagem some */
   .sheet-body, .menu-box, .lb-track { overscroll-behavior: contain; }
   button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
   a { color: inherit; text-decoration: none; }
@@ -739,6 +740,17 @@
     .d-label .m { font-size: 14px; margin-top: 12px; }
     .d-side .sec-head { padding: 34px 0 0; }
     .d-side .side { margin: 6px 0 0; }
+    #dMore { visibility: hidden; }
+    .d-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 24px; }
+    .d-act { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 21px; font-size: 14px; font-weight: 600;
+      color: #F2F2F2; background: rgba(255,255,255,.1); text-decoration: none; transition: background .2s, transform .12s; }
+    .d-act:hover { background: rgba(255,255,255,.18); }
+    .d-act:active { transform: scale(.97); }
+    .d-act.sp { background: #1ED760; color: #050505; }
+    .d-act.sp:hover { background: #3BE477; }
+    .d-act.icon { width: 42px; padding: 0; justify-content: center; }
+    .d-act.danger { color: #FF8A8C; }
+    .d-act.danger:hover { background: rgba(229,72,77,.22); }
     .d-side .credit { margin-left: 0; margin-right: 0; padding: 0; text-align: left; margin-top: 24px; }
   }
 
@@ -1734,6 +1746,7 @@
     const on = overlayOpen();
     if (on === locked) return;
     locked = on;
+    if (on) document.documentElement.style.setProperty('--sbw', Math.max(0, window.innerWidth - document.documentElement.clientWidth) + 'px');
     document.documentElement.classList.toggle('locked', on);
     if (on) {
       document.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -3178,6 +3191,7 @@
         ${meta ? `<div class="m">${esc(meta)}</div>` : ''}
         ${inWish(it) ? '<div class="p">Na sua lista de desejos</div>' : playedText(it) ? `<div class="p">${esc(playedText(it))}</div>` : ''}
       </div>
+      ${detailActsHTML(it)}
       ${tracksHTML(it)}
       ${it.dg ? '<p class="credit">Dados e imagens do Discogs</p>' : hasRealImages ? '<p class="credit">Imagens do Cover Art Archive (MusicBrainz)</p>' : ''}
       </div>
@@ -3301,17 +3315,30 @@
     items.push({ act: 'spotify', label: 'Abrir no Spotify', href: spotifyUrl(it) });
     if (real) items.push({ act: 'full', label: 'Ver capas em tela cheia' });
     items.push({ act: 'remove', label: w ? 'Remover dos desejos' : 'Remover da coleção', cls: 'danger' });
-    actionSheet([{ items }, { items: [{ act: 'cancel', label: 'Cancelar', cls: 'strong' }] }], act => {
-      if (act === 'full') openLightbox(0);
-      if (act === 'remove') { if (removeAlbum(it.id)) closeDetail(); }
-      if (act === 'buy') moveToCollection(it);
-      if (act === 'played') {
-        it.lastPlayed = Date.now(); it.plays = (it.plays || 0) + 1;
-        save(); renderDetail(true);
-        if (sortBy === 'played' || sortBy === 'unplayed') render();
-        toast('Marcado como ouvido');
-      }
-    }, true);
+    actionSheet([{ items }, { items: [{ act: 'cancel', label: 'Cancelar', cls: 'strong' }] }], act => detailAction(act, it), true);
+  }
+  function detailAction(act, it) {
+    if (act === 'full') openLightbox(0);
+    if (act === 'remove') { if (removeAlbum(it.id)) closeDetail(); }
+    if (act === 'buy') moveToCollection(it);
+    if (act === 'played') {
+      it.lastPlayed = Date.now(); it.plays = (it.plays || 0) + 1;
+      save(); renderDetail(true);
+      if (sortBy === 'played' || sortBy === 'unplayed') render();
+      toast('Marcado como ouvido');
+    }
+  }
+  // No computador as ações ficam à vista, com ícones, em vez do menu ⋯
+  function detailActsHTML(it) {
+    const w = inWish(it);
+    const I = d => `<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    const spotify = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M6.5 9.3c3.7-1.1 8-.8 11.2 1M7.2 12.5c3-.9 6.4-.6 9.1.9M7.9 15.5c2.3-.6 4.8-.4 6.9.7" stroke="#1ED760" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>';
+    return `<div class="d-acts">
+      <a class="d-act sp" href="${esc(spotifyUrl(it))}" target="_blank" rel="noopener">${spotify}Ouvir no Spotify</a>
+      ${w ? `<button class="d-act" data-dact="buy">${I('<path d="M4 7h12l-1 10H5L4 7Z"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7"/><path d="m7.5 12 2 2 3.5-4"/>')}Comprei</button>`
+          : `<button class="d-act" data-dact="played">${I('<circle cx="10" cy="10" r="7.2"/><path d="m6.8 10.2 2.2 2.2 4.2-4.6"/>')}Marcar como ouvido</button>`}
+      <button class="d-act icon danger" data-dact="remove" title="${w ? 'Remover dos desejos' : 'Remover da coleção'}" aria-label="${w ? 'Remover dos desejos' : 'Remover da coleção'}">${I('<path d="M3.5 5.5h13M8 5.5V4h4v1.5M5.5 5.5l.8 11h7.4l.8-11M8.5 8.5v5.5M11.5 8.5v5.5"/>')}</button>
+    </div>`;
   }
 
   // Organizar: ordem, grupos e estatísticas
@@ -3435,6 +3462,7 @@
   $detail.addEventListener('click', e => {
     if (e.target.closest('#dBack')) { closeDetail(); return; }
     if (e.target.closest('#dMore')) { openMenu(); return; }
+    const da = e.target.closest('[data-dact]'); if (da) { if (dItem) detailAction(da.dataset.dact, dItem); return; }
     const th = e.target.closest('.thumb[data-k]');
     if (th) openLightbox(+th.dataset.k);
   });
