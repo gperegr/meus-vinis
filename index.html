@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Meus Vinis">
 <meta name="theme-color" id="themeColor" content="#F6F4F0">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <title>Meus Vinis</title>
 <style>
   /* Instrument Sans (SIL OFL 1.1), incluída no app para ficar igual em qualquer aparelho */
@@ -209,7 +210,7 @@
   }
   .card .vinyl.small { width: 50%; top: 15%; left: calc(26% + var(--out) * 10% + var(--i) * 6.9% * var(--out)); }
   .card:active .art { --out: 1 !important; }
-  .card .sleeve { will-change: transform; transform-origin: 50% 50%; }
+  .card .sleeve { transform-origin: 50% 50%; backface-visibility: hidden; }
   @media (prefers-reduced-motion: reduce) { .card .sleeve { transform: none !important; } }
   .grid.bare { gap: 16px 14px; margin-top: 18px; }
   .grid.bare .t, .grid.bare .a, .grid.bare .m { display: none; }
@@ -261,10 +262,10 @@
   /* ---------- Detalhe ---------- */
   .detail {
     position: fixed; inset: 0; z-index: 50; background: var(--bg); color: var(--text); overflow: hidden;
-    opacity: 0; visibility: hidden; transform: scale(1.02);
-    transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s;
+    opacity: 0; visibility: hidden;
+    transition: opacity .3s ease, visibility 0s linear .3s;
   }
-  .detail.open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease, transform .3s ease; }
+  .detail.open { opacity: 1; visibility: visible; transition: opacity .3s ease; }
   /* Fundo tirado da própria capa, bem desfocado */
   .d-bg { position: absolute; inset: 0; overflow: hidden; background: #0D0D0D; }
   .d-bg-img { position: absolute; inset: -30%; background: center / cover no-repeat; filter: blur(60px) saturate(1.4) brightness(.6); opacity: .9; transform: translateZ(0); }
@@ -1220,10 +1221,34 @@
         <div class="a">${esc(it.artist)}</div>
         <div class="m">${esc(shortMeta(it))}</div>
       </button>`;
-    $grid.innerHTML = groupBy === 'none' ? list.map(card).join('')
+    const html = groupBy === 'none' ? list.map(card).join('')
       : groupItems(list).map(g => `<div class="g-head"><b>${esc(g.label)}</b><span>${g.items.length}</span></div>` + g.items.map(card).join('')).join('');
-    cards = [...$grid.querySelectorAll('.card .art .sleeve')];
+    if (patchList($grid, html, '.card', '.art')) cards = [...$grid.querySelectorAll('.card .art .sleeve')];
     updateDiscs();
+  }
+
+  // Atualiza uma lista sem recriar o que não mudou: as capas já carregadas
+  // continuam no lugar (sem piscar) quando chegam dados novos de um disco.
+  function patchList(host, html, sel, partSel) {
+    if (host._html === html) return false;
+    host._html = html;
+    const old = new Map();
+    host.querySelectorAll(sel).forEach(el => old.set(el.dataset.id, el));
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    tpl.content.querySelectorAll(sel).forEach(nc => {
+      const inner = nc.innerHTML, partEl = nc.querySelector(partSel), part = partEl ? partEl.outerHTML : '';
+      const oc = old.get(nc.dataset.id);
+      if (oc && oc._in === inner) {
+        for (const a of nc.attributes) oc.setAttribute(a.name, a.value);
+        nc.replaceWith(oc);
+        return;
+      }
+      if (oc && partEl && oc._part === part) { const op = oc.querySelector(partSel); op && partEl.replaceWith(op); }
+      nc._in = inner; nc._part = part;
+    });
+    host.replaceChildren(tpl.content);
+    return true;
   }
 
   // Movimento ao rolar: a capa inteira inclina de leve e se desloca alguns pixels,
@@ -1234,13 +1259,15 @@
     discRaf = 0;
     if (view !== 'grid' || !cards.length) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const vh = window.innerHeight;
+    const vh = window.innerHeight, todo = [];
     for (const el of cards) {
       const r = el.parentElement.getBoundingClientRect();
       if (r.bottom < -60 || r.top > vh + 60) continue;
       const t = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / (vh / 2)));
-      el.style.transform = `perspective(900px) translate3d(0, ${(t * LIFT).toFixed(1)}px, 0) rotateX(${(-t * TILT).toFixed(2)}deg)`;
+      const v = `perspective(900px) translate3d(0, ${(t * LIFT).toFixed(1)}px, 0) rotateX(${(-t * TILT).toFixed(2)}deg)`;
+      if (el._tf !== v) todo.push(el, v);
     }
+    for (let i = 0; i < todo.length; i += 2) { todo[i]._tf = todo[i + 1]; todo[i].style.transform = todo[i + 1]; }
   }
   const queueDiscs = () => { if (!discRaf) discRaf = requestAnimationFrame(updateDiscs); };
 
@@ -1253,8 +1280,9 @@
 
   function renderCF(list) {
     current = Math.max(0, Math.min(list.length - 1, current));
-    $cfStage.innerHTML = list.map((it, i) => `
-      <div class="cf-item${i === current ? ' on' : ''}" data-i="${i}">${discsHTML(it, 3)}${sleeveHTML(it)}</div>`).join('');
+    const html = list.map((it, i) => `
+      <div class="cf-item${i === current ? ' on' : ''}" data-i="${i}" data-id="${esc(it.id)}">${discsHTML(it, 3)}${sleeveHTML(it)}</div>`).join('');
+    if (!patchList($cfStage, html, '.cf-item', '.sleeve')) { layoutCF(); return; }
     $cfSlider.max = list.length - 1;
     // Redesenho sem animação: cada capa e disco já nasce no lugar
     $cfStage.classList.add('instant');
@@ -1299,8 +1327,15 @@
 
   const $cfBg = $('#cfBg');
   let cfBgUrl = '', cfBgIdx = 0;
+  let cfBgTimer = 0;
   function setCfBg(url) {
+    clearTimeout(cfBgTimer);
     if (!url || url === cfBgUrl) return;
+    // Ao passar rápido, o fundo desfocado (caro de pintar) espera a capa parar
+    if (cfBgUrl) { cfBgTimer = setTimeout(() => swapCfBg(url), 220); return; }
+    swapCfBg(url);
+  }
+  function swapCfBg(url) {
     cfBgUrl = url;
     const layers = $cfBg.children, next = layers[cfBgIdx ^ 1];
     next.style.backgroundImage = `url('${cssUrl(url)}')`;
