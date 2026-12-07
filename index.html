@@ -199,8 +199,8 @@
   /* ---------- Grade ---------- */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 14px; margin-top: 22px; }
   .card { text-align: left; display: block; width: 100%; }
-  .card .art { position: relative; aspect-ratio: 174 / 146; }
-  .card .sleeve { width: 80.46%; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.14); transition: transform .15s; }
+  .card .art { position: relative; aspect-ratio: 1; }
+  .card .sleeve { width: 100%; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.14); transition: transform .15s; }
   .card .art { --out: 0; }
   .card .vinyl {
     width: 75.86%; top: 2.7%;
@@ -1209,15 +1209,14 @@
     $grid.classList.toggle('bare', !showLabels);
     const card = it => `
       <button class="card" data-id="${esc(it.id)}">
-        <div class="art">${discsHTML(it, 3)}${sleeveHTML(it)}</div>
+        <div class="art">${sleeveHTML(it)}</div>
         <div class="t">${esc(it.title)}</div>
         <div class="a">${esc(it.artist)}</div>
         <div class="m">${esc(shortMeta(it))}</div>
       </button>`;
     $grid.innerHTML = groupBy === 'none' ? list.map(card).join('')
       : groupItems(list).map(g => `<div class="g-head"><b>${esc(g.label)}</b><span>${g.items.length}</span></div>` + g.items.map(card).join('')).join('');
-    cards = [...$grid.querySelectorAll('.card .art')];
-    updateDiscs();
+    cards = [];
   }
 
   // O disco sai da capa conforme ela passa pelo meio da tela
