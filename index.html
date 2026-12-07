@@ -792,6 +792,7 @@
   const LAST_KEY = 'catalogo-vinis-sync-ultima';
   let syncState = 'off', syncErr = null, loginBusy = false, writeFailed = false;
   const remoteDocs = new Map();
+  const CURSOR_KEY = 'catalogo-vinis-sync-cursor', CLOUD_KEY = 'catalogo-vinis-sync-nuvem';
   const loadHash = () => { try { return JSON.parse(localStorage.getItem(HASH_KEY) || '{}'); } catch (e) { return {}; } };
   let syncHash = loadHash();
   const fbConfig = () => (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) ? window.FIREBASE_CONFIG : null;
@@ -994,6 +995,7 @@
     if (fb) await fb.A.signOut(fb.auth).catch(() => {});
     localStorage.removeItem(SYNC_KEY); localStorage.removeItem(LAST_KEY);
     syncHash = {}; localStorage.removeItem(HASH_KEY);
+    localStorage.removeItem(CURSOR_KEY); localStorage.removeItem(CLOUD_KEY);
     remoteDocs.clear(); syncState = 'off'; syncErr = null; writeFailed = false;
     refreshAccount();
     toast('Sincronização desligada. Seus discos continuam neste aparelho.');
@@ -1011,14 +1013,27 @@
     if (!u) { syncState = 'off'; refreshAccount(); return; }
     syncState = 'syncing'; refreshAccount();
     const F = fb.F;
-    let first = true;
-    unsubRemote = F.onSnapshot(F.collection(fb.db, 'users', u.uid, 'discos'), snap => {
+    // Leitura econômica: com uma cópia local já sincronizada, pede à nuvem só os discos
+    // gravados depois do último visto (marcado pelo relógio do servidor, "su").
+    // A leitura completa só acontece na primeira vez, uma vez por semana ou em "Sincronizar agora".
+    let cur = null; try { cur = JSON.parse(localStorage.getItem(CURSOR_KEY)); } catch (e) {}
+    const full = !cur || cur.uid !== u.uid || Date.now() - (cur.full || 0) > 7 * 864e5;
+    if (!full) { try { Object.entries(JSON.parse(localStorage.getItem(CLOUD_KEY)) || {}).forEach(([k, v]) => remoteDocs.set(k, v)); } catch (e) {} }
+    const col = F.collection(fb.db, 'users', u.uid, 'discos');
+    const q = full ? col : F.query(col, F.where('su', '>', F.Timestamp.fromMillis(cur.t)));
+    let first = true, maxSu = full ? 0 : cur.t, fullAt = full ? Date.now() : cur.full;
+    unsubRemote = F.onSnapshot(q, snap => {
       applyRemote(snap);
+      snap.docChanges().forEach(ch => { const su = ch.doc.data().su; if (su && su.toMillis) maxSu = Math.max(maxSu, su.toMillis()); });
+      localStorage.setItem(CURSOR_KEY, JSON.stringify({ uid: u.uid, t: maxSu, full: fullAt }));
+      localStorage.setItem(CLOUD_KEY, JSON.stringify(Object.fromEntries(remoteDocs)));
       // Ler da nuvem deu certo, mas um erro de gravação só some quando uma gravação funcionar
       if (writeFailed) refreshAccount(); else markSynced();
-      if (first) { first = false; queuePush(0); toast('Coleção sincronizada'); }
+      if (first) { first = false; queuePush(0); if (full) toast('Coleção sincronizada'); }
     }, setSyncError);
   }
+  // Força a leitura completa da nuvem (botão "Sincronizar agora")
+  function fullResync() { localStorage.removeItem(CURSOR_KEY); if (fbUser) onUser(fbUser); }
   function applyRemote(snap) {
     const local = new Map();
     collection.forEach(it => local.set(it.id, ['col', it]));
@@ -1057,11 +1072,11 @@
       const h = hashOf(it, list);
       if (next[it.id] === h || n >= 400) continue;
       it.u = Math.max(now, (it.u || 0) + 1);
-      batch.set(F.doc(fb.db, 'users', fbUser.uid, 'discos', docId(it.id)), { id: it.id, list, u: it.u, item: JSON.parse(JSON.stringify(it)) });
+      batch.set(F.doc(fb.db, 'users', fbUser.uid, 'discos', docId(it.id)), { id: it.id, list, u: it.u, su: F.serverTimestamp(), item: JSON.parse(JSON.stringify(it)) });
       next[it.id] = h; n++;
     }
     for (const id of Object.keys(next)) if (!seen.has(id) && n < 400) {
-      batch.set(F.doc(fb.db, 'users', fbUser.uid, 'discos', docId(id)), { id, deleted: true, u: now });
+      batch.set(F.doc(fb.db, 'users', fbUser.uid, 'discos', docId(id)), { id, deleted: true, u: now, su: F.serverTimestamp() });
       delete next[id]; n++;
     }
     if (!n) return;
@@ -1142,6 +1157,7 @@
         syncState = 'syncing'; refreshAccount();
         if (writeFailed) { syncHash = {}; }   // reenvia tudo para testar a gravação de novo
         queuePush(0);
+        fullResync();
         setTimeout(() => { if (syncState === 'syncing') markSynced(); }, 4000);
         return;
       }
