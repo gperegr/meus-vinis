@@ -8,5 +8,7 @@ window.FIREBASE_CONFIG = {
   projectId: 'meus-vinis',
   storageBucket: 'meus-vinis.firebasestorage.app',
   messagingSenderId: '804883840033',
+  // Login do Google no app instalado no iPhone (ID público do cliente web do Firebase)
+  googleClientId: '804883840033-ti98asv5sv3k4pd6k6k3lg3u42qonm1l.apps.googleusercontent.com',
   appId: '1:804883840033:web:550fcd5dd9744f4ebcb760'
 };
