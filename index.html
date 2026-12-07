@@ -1005,6 +1005,7 @@
   }
   function onUser(u) {
     fbUser = u;
+    watchDiscogs(u);
     if (unsubRemote) { unsubRemote(); unsubRemote = null; }
     remoteDocs.clear();
     if (!u) { syncState = 'off'; refreshAccount(); return; }
@@ -2042,8 +2043,34 @@
       : 'Cole aqui seu token pessoal do Discogs.\n\nComo pegar: entre em discogs.com, vá em Settings › Developers e toque em "Generate new token".', cur);
     if (t === null) return;
     const v = t.trim();
-    if (v) { localStorage.setItem(DG_KEY, v); toast('Discogs conectado'); }
+    if (v === cur) return;
+    if (v) { localStorage.setItem(DG_KEY, v); toast(fbUser ? 'Discogs conectado em todos os aparelhos' : 'Discogs conectado'); }
     else { localStorage.removeItem(DG_KEY); toast('Discogs desconectado'); }
+    localStorage.setItem(DG_STAMP, String(Date.now()));
+    pushDiscogs();
+  }
+  // O token do Discogs vai junto com a conta Google (users/{uid}/config/discogs),
+  // protegido pelas mesmas regras da coleção: só você lê e grava.
+  const DG_STAMP = 'catalogo-vinis-discogs-u';
+  let unsubDg = null;
+  function pushDiscogs() {
+    if (!fb || !fbUser) return;
+    fb.F.setDoc(fb.F.doc(fb.db, 'users', fbUser.uid, 'config', 'discogs'), { token: dgToken(), u: +localStorage.getItem(DG_STAMP) || Date.now() })
+      .catch(e => console.error(e));
+  }
+  function watchDiscogs(u) {
+    if (unsubDg) { unsubDg(); unsubDg = null; }
+    if (!u) return;
+    unsubDg = fb.F.onSnapshot(fb.F.doc(fb.db, 'users', u.uid, 'config', 'discogs'), snap => {
+      const mine = +localStorage.getItem(DG_STAMP) || 0;
+      const r = snap.exists() ? snap.data() : null;
+      if (r && (r.u || 0) > mine) {
+        // A nuvem tem um token mais novo: usa aqui também
+        if (r.token) localStorage.setItem(DG_KEY, r.token); else localStorage.removeItem(DG_KEY);
+        localStorage.setItem(DG_STAMP, String(r.u || Date.now()));
+        renderSettings();
+      } else if ((!r && dgToken()) || (r && mine > (r.u || 0))) pushDiscogs();
+    }, e => console.error(e));
   }
 
   // Catálogo da Apple (iTunes): acha o álbum pelo código UPC/EAN. Usa JSONP, que funciona em qualquer navegador.
