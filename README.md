@@ -20,6 +20,7 @@ Catálogo pessoal de discos de vinil, feito para o iPhone em tela cheia.
 - Busca enquanto você digita (debounce), descartando buscas antigas da fila
 - A coleção fica salva no próprio navegador (localStorage)
 - Sincronização entre aparelhos com login do Google (Firebase Authentication + Cloud Firestore): cada disco é um documento em `users/{uid}/discos`, vale a alteração mais nova e as exclusões também sincronizam. A configuração do projeto fica em `firebase-config.js`
+- Configurações (engrenagem no topo): conta Google, Discogs, tema automático/claro/escuro/sistema, informações na grade, buscar só vinil, exportar e importar backup, limpar imagens guardadas
 - Cache local com service worker: imagens ficam guardadas no aparelho; respostas das APIs são reaproveitadas (buscas por 3 dias, dados dos discos por 30 dias)
 
 ## Usar no iPhone

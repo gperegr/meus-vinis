@@ -381,7 +381,33 @@
   .cf-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
   .cf-bg i { position: absolute; inset: -30%; background: center / cover no-repeat; filter: blur(64px) saturate(1.35) brightness(.55); opacity: 0; transition: opacity .7s ease; transform: translateZ(0); }
   .cf-bg i.on { opacity: .6; }
-  .cf-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,13,13,.25) 0%, rgba(13,13,13,.55) 60%, rgba(13,13,13,.9) 100%); }
+  .cf-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 25%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 60%, color-mix(in srgb, var(--bg) 90%, transparent) 100%); }
+  html:not(.dark) .cf-bg i { filter: blur(64px) saturate(1.25) brightness(1.08); }
+  html:not(.dark) .cf-bg i.on { opacity: .45; }
+
+  /* Configurações */
+  .set-sec { margin-top: 24px; }
+  .set-sec:first-child { margin-top: 6px; }
+  .set-sec h3 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0 2px 6px; }
+  .set-box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .set-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; text-align: left; font-size: 15px; }
+  .set-row + .set-row { border-top: 1px solid var(--line); }
+  .set-row:active { background: var(--line); }
+  .set-row .tx { flex: 1; min-width: 0; }
+  .set-row small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+  .set-row .val { color: var(--muted); font-size: 14px; flex-shrink: 0; }
+  .set-row .chev { color: var(--muted); font-size: 18px; flex-shrink: 0; }
+  .set-row.danger { color: var(--danger); }
+  .set-row .av { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: var(--line); flex-shrink: 0; display: grid; place-items: center; color: var(--muted); }
+  .set-seg { display: flex; gap: 2px; padding: 3px; margin: 2px 14px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+  .set-seg button { flex: 1; padding: 7px 0; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .set-seg button.on { background: var(--accent); color: var(--on-accent); }
+  .set-note { font-size: 12px; color: var(--muted); padding: 0 14px 12px; line-height: 1.4; }
+  .switch { position: relative; width: 50px; height: 30px; border-radius: 15px; background: var(--line); flex-shrink: 0; transition: background .2s; }
+  .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+  .switch.on { background: #34C759; }
+  .switch.on::after { transform: translateX(20px); }
+  .set-foot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 26px; line-height: 1.5; }
   #app { position: relative; z-index: 1; }
   .topbar { z-index: 40; }
 
@@ -487,7 +513,7 @@
         <button data-v="cf" aria-label="Cover Flow"><svg width="20" height="16" viewBox="0 0 20 16" fill="none" aria-hidden="true"><rect x="6.5" y="2" width="7" height="12" rx="1.3" stroke="currentColor" stroke-width="1.5"/><path d="M4 4.2L1.2 5v6l2.8.8M16 4.2l2.8.8v6l-2.8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
       <button class="icon-btn" id="orgBtn" aria-label="Organizar"><svg width="18" height="16" viewBox="0 0 18 16" fill="none" aria-hidden="true"><path d="M1.5 2.5h15M1.5 8h10M1.5 13.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
-      <button class="icon-btn acct-btn" id="acctBtn" aria-label="Conta e sincronização"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="7" r="3.6" stroke="currentColor" stroke-width="1.6"/><path d="M3 17.5c1.2-3.2 3.9-5 7-5s5.8 1.8 7 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <button class="icon-btn acct-btn" id="acctBtn" aria-label="Configurações"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" stroke="currentColor" stroke-width="1.6"/><path d="M19.4 13.5c.04-.5.04-1 0-1.5l1.9-1.5-1.8-3.1-2.3.8c-.4-.3-.8-.6-1.3-.8L15.5 5h-3.6l-.4 2.4c-.5.2-.9.5-1.3.8l-2.3-.8-1.8 3.1L8 12c-.04.5-.04 1 0 1.5l-1.9 1.5 1.8 3.1 2.3-.8c.4.3.8.6 1.3.8l.4 2.4h3.6l.4-2.4c.5-.2.9-.5 1.3-.8l2.3.8 1.8-3.1-1.9-1.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
       <button class="icon-btn" id="searchBtn" aria-label="Buscar"><svg width="19" height="19" viewBox="0 0 19 19" fill="none" aria-hidden="true"><circle cx="8.2" cy="8.2" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
     </div>
   </div>
@@ -598,7 +624,8 @@
   const LABELS_KEY = 'catalogo-vinis-rotulos';
   let showLabels = localStorage.getItem(LABELS_KEY) === '1';
   let current = 0;
-  let onlyVinyl = true;
+  const VINYL_KEY = 'catalogo-vinis-sovinil';
+  let onlyVinyl = localStorage.getItem(VINYL_KEY) !== '0';
   let groupsFound = [], openGroup = -1;
   let searchTimer, searchSeq = 0;
 
@@ -805,8 +832,8 @@
     btn.classList.toggle('err', syncState === 'error');
     btn.innerHTML = fbUser && fbUser.photoURL
       ? `<img src="${esc(fbUser.photoURL)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(''))">`
-      : userIcon(20);
-    btn.setAttribute('aria-label', fbUser ? 'Conta: sincronização ligada' : 'Conta e sincronização');
+      : GEAR_ICON;
+    btn.setAttribute('aria-label', 'Configurações');
   }
   function accountHTML() {
     const err = syncErr ? `<div class="acct-err"><b>${esc(syncErr[0])}</b>${esc(syncErr[1])}</div>` : '';
@@ -868,12 +895,140 @@
     updateAcctBtn();
     const body = document.getElementById('acctBody');
     if (body) body.innerHTML = accountHTML();
+    if (document.getElementById('settings')) renderSettings();
     maybeInvite();
   }
-  $('#acctBtn').addEventListener('click', openAccount);
+  $('#acctBtn').addEventListener('click', openSettings);
   window.addEventListener('online', refreshAccount);
   window.addEventListener('offline', refreshAccount);
   setInterval(() => { if (document.getElementById('acct')) refreshAccount(); }, 30000);
+
+  /* ---------- Configurações ---------- */
+  const GEAR_ICON = $('#acctBtn').innerHTML;
+  const APP_VERSION = '2026.12';
+  function settingsHTML() {
+    const last = +localStorage.getItem(LAST_KEY) || 0;
+    const google = !fbConfig() ? `<div class="set-row"><div class="tx">Google<small>Sincronização indisponível neste app</small></div></div>`
+      : fbUser ? `<button class="set-row" data-s="account">
+          ${fbUser.photoURL ? `<img class="av" src="${esc(fbUser.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span class="av">${userIcon(22)}</span>`}
+          <span class="tx">${esc(fbUser.displayName || fbUser.email || 'Conta Google')}<small>${syncState === 'error' ? 'Com problema · toque para ver' : last ? 'Sincronizado ' + ago(last) : 'Sincronização ligada'}</small></span>
+          <span class="chev">›</span></button>`
+      : `<button class="set-row" data-s="google">
+          <span class="av">${userIcon(22)}</span>
+          <span class="tx">Conectar com Google<small>A mesma coleção no iPhone e no computador</small></span>
+          <span class="chev">›</span></button>`;
+    const sw = on => `<span class="switch${on ? ' on' : ''}" aria-hidden="true"></span>`;
+    const T = [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro'], ['system', 'Sistema']];
+    const themeNote = { auto: 'Grade clara e Cover Flow escuro.', light: 'Sempre claro.', dark: 'Sempre escuro.', system: 'Segue o modo claro ou escuro do aparelho.' }[themePref];
+    return `
+      <div class="set-sec"><h3>Conta</h3><div class="set-box">${google}</div></div>
+      <div class="set-sec"><h3>Conexões</h3><div class="set-box">
+        <button class="set-row" data-s="discogs"><span class="tx">Discogs<small>Acha muito mais vinis pelo código de barras</small></span><span class="val">${dgToken() ? 'Conectado' : 'Conectar'}</span><span class="chev">›</span></button>
+      </div></div>
+      <div class="set-sec"><h3>Aparência</h3><div class="set-box">
+        <div class="set-row" style="padding-bottom:8px"><span class="tx">Tema</span></div>
+        <div class="set-seg" role="radiogroup">${T.map(([k, l]) => `<button data-theme="${k}" class="${themePref === k ? 'on' : ''}" role="radio" aria-checked="${themePref === k}">${l}</button>`).join('')}</div>
+        <div class="set-note">${themeNote} A tela do disco é sempre escura, com o fundo tirado da capa.</div>
+      </div></div>
+      <div class="set-sec"><h3>Coleção</h3><div class="set-box">
+        <button class="set-row" data-s="labels" role="switch" aria-checked="${showLabels}"><span class="tx">Informações na grade<small>Título, artista e ano embaixo das capas</small></span>${sw(showLabels)}</button>
+        <button class="set-row" data-s="vinyl" role="switch" aria-checked="${onlyVinyl}"><span class="tx">Buscar só vinil<small>Ao adicionar discos, mostra só edições em vinil</small></span>${sw(onlyVinyl)}</button>
+      </div></div>
+      <div class="set-sec"><h3>Dados</h3><div class="set-box">
+        <button class="set-row" data-s="export"><span class="tx">Exportar backup<small>Salva a coleção e os desejos num arquivo</small></span><span class="chev">›</span></button>
+        <button class="set-row" data-s="import"><span class="tx">Importar backup<small>Junta os discos de um arquivo com os daqui</small></span><span class="chev">›</span></button>
+        <button class="set-row" data-s="cache"><span class="tx">Limpar imagens guardadas<small>Libera espaço; as imagens são baixadas de novo quando precisar</small></span></button>
+      </div></div>
+      <div class="set-sec"><h3>Sobre</h3><div class="set-box">
+        <button class="set-row" data-s="tips"><span class="tx">Mostrar as dicas de novo<small>A capa que "respira" e o convite para sincronizar</small></span></button>
+      </div></div>
+      <p class="set-foot">Meus Vinis · versão ${APP_VERSION}<br>Dados do MusicBrainz, Cover Art Archive e Discogs</p>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>`;
+  }
+  function renderSettings() {
+    const body = document.getElementById('setBody');
+    if (body) { const y = body.scrollTop; body.innerHTML = settingsHTML(); body.scrollTop = y; }
+  }
+  function openSettings() {
+    document.getElementById('settings')?.remove();
+    const el = document.createElement('div');
+    el.className = 'sheet stats'; el.id = 'settings';
+    el.innerHTML = `<div class="sheet-bar"><b>Configurações</b><button class="sheet-cancel" data-close>Fechar</button></div><div class="sheet-body" id="setBody">${settingsHTML()}</div>`;
+    el.addEventListener('click', e => {
+      if (e.target.closest('[data-close]')) { closeSettings(); return; }
+      const th = e.target.closest('[data-theme]');
+      if (th) { themePref = th.dataset.theme; localStorage.setItem(THEME_KEY, themePref); applyTheme(); renderSettings(); return; }
+      const r = e.target.closest('[data-s]'); if (!r) return;
+      const k = r.dataset.s;
+      if (k === 'google') { signIn(); openAccount(); }
+      if (k === 'account') openAccount();
+      if (k === 'discogs') { connectDiscogs(); renderSettings(); }
+      if (k === 'labels') { setLabels(!showLabels); renderSettings(); }
+      if (k === 'vinyl') { onlyVinyl = !onlyVinyl; localStorage.setItem(VINYL_KEY, onlyVinyl ? '1' : '0'); $onlyVinyl.classList.toggle('on', onlyVinyl); renderSettings(); }
+      if (k === 'export') exportBackup();
+      if (k === 'import') document.getElementById('importFile').click();
+      if (k === 'cache') clearImageCache();
+      if (k === 'tips') { localStorage.removeItem(NUDGE_KEY); localStorage.removeItem(INVITE_KEY); maybeInvite(); toast('As dicas vão aparecer de novo'); }
+    });
+    el.addEventListener('change', e => { if (e.target.id === 'importFile' && e.target.files[0]) importBackup(e.target.files[0]); });
+    document.body.appendChild(el);
+    document.body.classList.add('lock');
+  }
+  function closeSettings() {
+    document.getElementById('settings')?.remove();
+    if (!anyOverlay()) document.body.classList.remove('lock');
+  }
+
+  // Backup: um arquivo .json com a coleção e os desejos
+  function exportBackup() {
+    const data = { app: 'meus-vinis', versao: 1, exportadoEm: new Date().toISOString(), colecao: collection, desejos: wishlist };
+    const d = new Date(), pad = n => String(n).padStart(2, '0');
+    const name = `meus-vinis-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    let file = null;
+    try { file = new File([blob], name, { type: 'application/json' }); } catch (e) { /* navegador antigo */ }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Backup do Meus Vinis' }).catch(() => {});
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('Backup salvo');
+  }
+  async function importBackup(file) {
+    try {
+      const data = JSON.parse(await file.text());
+      const col = Array.isArray(data) ? data : data.colecao, wish = Array.isArray(data) ? [] : (data.desejos || []);
+      if (!Array.isArray(col) || !Array.isArray(wish)) throw new Error('formato');
+      const stamp = it => it.u || it.added || 0;
+      let added = 0, updated = 0;
+      const put = (it, listName) => {
+        if (!it || !it.id || !it.title) return;
+        const inCol = collection.find(a => a.id === it.id), inW = wishlist.find(a => a.id === it.id);
+        const cur = inCol || inW;
+        if (cur && stamp(cur) >= stamp(it)) return;
+        if (inCol) collection = collection.filter(a => a.id !== it.id);
+        if (inW) wishlist = wishlist.filter(a => a.id !== it.id);
+        (listName === 'wish' ? wishlist : collection).push(it);
+        cur ? updated++ : added++;
+      };
+      col.forEach(it => put(it, 'col'));
+      wish.forEach(it => put(it, 'wish'));
+      save(); render(); renderSettings();
+      toast(added || updated ? `${added} ${added === 1 ? 'disco novo' : 'discos novos'}${updated ? `, ${updated} atualizados` : ''}` : 'Nada novo nesse backup');
+    } catch (e) {
+      toast('Esse arquivo não é um backup do Meus Vinis');
+    }
+  }
+  async function clearImageCache() {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter(k => k.startsWith('imagens') || k.startsWith('dados')).map(k => caches.delete(k)));
+      toast('Imagens guardadas foram apagadas');
+    } catch (e) { toast('Não foi possível limpar agora'); }
+  }
 
   // Convite único para ligar a sincronização, depois de 5 discos
   const INVITE_KEY = 'catalogo-vinis-convite';
@@ -882,7 +1037,7 @@
       && collection.length + wishlist.length >= 5;
     $('#invite').hidden = !show;
   }
-  $('#inviteYes').addEventListener('click', () => { localStorage.setItem(INVITE_KEY, 'sim'); maybeInvite(); openAccount(); });
+  $('#inviteYes').addEventListener('click', () => { localStorage.setItem(INVITE_KEY, 'sim'); maybeInvite(); signIn(); openAccount(); });
   $('#inviteNo').addEventListener('click', () => { localStorage.setItem(INVITE_KEY, 'não'); maybeInvite(); });
   const activeList = () => mode === 'wish' ? wishlist : collection;
   const findItem = id => collection.find(a => a.id === id) || wishlist.find(a => a.id === id);
@@ -1152,16 +1307,29 @@
     if (next !== current) { current = next; layoutCF(); }
   }
 
+  /* ---------- Tema: automático (grade clara, Cover Flow escuro), claro, escuro ou do sistema ---------- */
+  const THEME_KEY = 'catalogo-vinis-tema';
+  let themePref = localStorage.getItem(THEME_KEY) || 'auto';
+  const mqDark = window.matchMedia('(prefers-color-scheme: dark)');
+  function isDarkUI() {
+    return themePref === 'dark' || (themePref === 'system' && mqDark.matches) || (themePref === 'auto' && view === 'cf');
+  }
+  function applyTheme() {
+    const d = isDarkUI();
+    document.body.classList.toggle('dark', d);
+    document.documentElement.classList.toggle('dark', d);
+    if (!$detail.classList.contains('open') && $scanner.hidden) setTheme(d ? DARK : LIGHT);
+  }
+  if (mqDark.addEventListener) mqDark.addEventListener('change', applyTheme);
+
   /* ---------- Visualização ---------- */
   function setView(v) {
     view = v;
     localStorage.setItem(VIEW_KEY, v);
-    document.body.classList.toggle('dark', v === 'cf');
-    document.documentElement.classList.toggle('dark', v === 'cf');
+    applyTheme();
     document.querySelectorAll('#viewToggle button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     $('#labelsBtn').hidden = v !== 'grid';
     $cfBg.hidden = v !== 'cf';
-    if (!$detail.classList.contains('open')) setTheme(v === 'cf' ? DARK : LIGHT);
     render();
   }
   $('#viewToggle').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
@@ -1176,7 +1344,7 @@
   $('#labelsBtn').addEventListener('click', () => setLabels(!showLabels));
 
   /* ---------- Painel de busca ---------- */
-  const anyOverlay = () => $detail.classList.contains('open') || !$sheet.hidden || !$scanner.hidden || !!document.getElementById('stats') || !!document.getElementById('acct');
+  const anyOverlay = () => $detail.classList.contains('open') || !$sheet.hidden || !$scanner.hidden || !!document.getElementById('stats') || !!document.getElementById('acct') || !!document.getElementById('settings');
   function openSheet() {
     $sheet.hidden = false;
     $('#onlineSec .sheet-h').textContent = mode === 'wish' ? 'Adicionar aos desejos' : 'Adicionar à coleção';
@@ -1247,6 +1415,7 @@
     if (sheetA) { if (e.key === 'Escape') sheetA.remove(); return; }
     if (document.getElementById('stats')) { if (e.key === 'Escape') closeStats(); return; }
     if (document.getElementById('acct')) { if (e.key === 'Escape') closeAccount(); return; }
+    if (document.getElementById('settings')) { if (e.key === 'Escape') closeSettings(); return; }
     if (!$scanner.hidden) { if (e.key === 'Escape') closeScanner(); return; }
     if (!$sheet.hidden) { if (e.key === 'Escape') closeSheet(); return; }
     if (!$lb.hidden) { if (e.key === 'Escape') closeLightbox(); return; }
@@ -1722,7 +1891,7 @@
     $scanVideo.srcObject = null;
     $scanner.hidden = true;
     if (!anyOverlay()) document.body.classList.remove('lock');
-    if (!$detail.classList.contains('open')) setTheme(view === 'cf' ? DARK : LIGHT);
+    if (!$detail.classList.contains('open')) setTheme(isDarkUI() ? DARK : LIGHT);
   }
   function onCode(raw) {
     if (scanDone) return;
@@ -1837,6 +2006,7 @@
   $qClear.addEventListener('click', () => { $q.value = ''; $qClear.hidden = true; closeResults(); updateSheet(); $q.focus(); });
   $onlyVinyl.addEventListener('click', () => {
     onlyVinyl = !onlyVinyl; $onlyVinyl.classList.toggle('on', onlyVinyl);
+    localStorage.setItem(VINYL_KEY, onlyVinyl ? '1' : '0');
     const v = $q.value.trim(); if (v.length >= 2) search(v);
   });
   function closeResults() { searchSeq++; groupsFound = []; openGroup = -1; $results.hidden = true; $resList.innerHTML = ''; }
@@ -2035,7 +2205,7 @@
     $detail.classList.remove('open');
     $detail.setAttribute('aria-hidden', 'true');
     if ($sheet.hidden) document.body.classList.remove('lock');
-    setTheme(view === 'cf' ? DARK : LIGHT);
+    setTheme(isDarkUI() ? DARK : LIGHT);
     document.getElementById('aSheet')?.remove();
     dItem = null;
   }
@@ -2291,17 +2461,15 @@
     actionSheet([
       { title: 'Ordenar por', items: S.map(([k, l]) => ({ act: 's:' + k, label: l, check: sortBy === k })) },
       { title: 'Agrupar na grade', items: G.map(([k, l]) => ({ act: 'g:' + k, label: l, check: groupBy === k })) },
-      { items: [{ act: 'stats', label: 'Estatísticas da coleção' },
-                { act: 'discogs', label: dgToken() ? 'Discogs: conectado' : 'Conectar Discogs (código de barras)' }] },
+      { items: [{ act: 'stats', label: 'Estatísticas da coleção' }] },
       { items: [{ act: 'cancel', label: 'Fechar', cls: 'strong' }] }
     ], act => {
       if (act === 'stats') { openStats(); return; }
-      if (act === 'discogs') { connectDiscogs(); return; }
       const [kind, val] = act.split(':');
       if (kind === 's') { sortBy = val; localStorage.setItem(SORT_KEY, val); }
       if (kind === 'g') { groupBy = val; localStorage.setItem(GROUP_KEY, val); }
       current = 0; render();
-    }, view === 'cf');
+    }, isDarkUI());
   }
   $('#orgBtn').addEventListener('click', openOrganize);
   $('#lists').addEventListener('click', e => {
@@ -2403,6 +2571,7 @@
   $('#lbClose').addEventListener('click', closeLightbox);
 
   /* ---------- Início ---------- */
+  $onlyVinyl.classList.toggle('on', onlyVinyl);
   setLabels(showLabels);
   setView(view);
   updateAcctBtn();
