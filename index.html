@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -36,7 +36,8 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   [hidden] { display: none !important; }
   html, body { background: var(--bg); color: var(--text); }
-  html { overscroll-behavior-y: contain; }
+  /* Sem zoom de pinça nem de toque duplo: só rolagem */
+  html { overscroll-behavior-y: contain; touch-action: pan-x pan-y; }
   body {
     min-height: 100vh;
     font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -1311,6 +1312,8 @@
     queueDiscs();
   }
   window.addEventListener('resize', onScroll);
+  // Safari (iPhone) ignora o bloqueio de zoom da página: barra o gesto de pinça direto
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
   requestAnimationFrame(updateTitle);
   window.addEventListener('scroll', onScroll, { passive: true });
 
