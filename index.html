@@ -323,6 +323,39 @@
   .menu-item.opt { display: flex; justify-content: space-between; align-items: center; text-align: left; font-size: 16px; padding: 14px 16px; }
   .menu-item.opt .ck { font-weight: 600; }
 
+  /* Painel Organizar: blocos para ordenar, controle segmentado para agrupar */
+  .org-box { background: color-mix(in srgb, var(--surface) 94%, transparent); color: var(--text); border-radius: 24px; padding: 6px 16px 16px; box-shadow: 0 20px 60px rgba(0,0,0,.18); }
+  .org-head { display: flex; align-items: center; justify-content: space-between; height: 50px; }
+  .org-head b { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+  .org-x { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--muted); }
+  .org-x:active { background: color-mix(in srgb, var(--text) 16%, transparent); }
+  .org-sec + .org-sec { margin-top: 18px; }
+  .org-sec h4 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 0 2px 8px; }
+  .org-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .org-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; height: 74px; border-radius: 14px;
+    background: color-mix(in srgb, var(--text) 6%, transparent); font-size: 13px; font-weight: 500;
+    transition: background .2s, color .2s, transform .12s; }
+  .org-tile svg { opacity: .75; transition: opacity .2s; }
+  .org-tile:active { transform: scale(.96); }
+  .org-tile.on { background: var(--accent); color: var(--on-accent); }
+  .org-tile.on svg { opacity: 1; }
+  .org-desc { font-size: 12px; color: var(--muted); margin: 9px 2px 0; min-height: 15px; }
+  .org-seg { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+  .org-seg i { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 4); border-radius: 9px; background: var(--surface);
+    box-shadow: 0 1px 4px rgba(0,0,0,.12); transform: translateX(calc(var(--g) * 100%)); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+  .menu.dark .org-seg i { background: color-mix(in srgb, var(--text) 18%, transparent); box-shadow: none; }
+  .org-seg button { position: relative; height: 34px; font-size: 13px; font-weight: 500; color: var(--muted); transition: color .2s; }
+  .org-seg button.on { color: var(--text); font-weight: 600; }
+  .org-stats { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 18px; padding: 14px 14px; border-radius: 14px;
+    background: color-mix(in srgb, var(--text) 6%, transparent); font-size: 15px; font-weight: 500; text-align: left; }
+  .org-stats span { display: flex; align-items: center; gap: 10px; }
+  .org-stats .chev { color: var(--muted); }
+  .org-stats:active { background: color-mix(in srgb, var(--text) 12%, transparent); }
+  .menu.closing { animation: fadeOut .18s ease-in forwards; }
+  .menu.closing .menu-box { animation: menuDown .18s ease-in forwards; }
+  @keyframes fadeOut { to { opacity: 0; } }
+  @keyframes menuDown { to { transform: translateY(24px); } }
+
   /* Abas Coleção / Desejos */
   .lists { display: flex; gap: 18px; margin-top: 6px; }
   .lists button { font-size: 15px; color: var(--muted); padding: 2px 0; }
@@ -2591,21 +2624,55 @@
 
   // Organizar: ordem, grupos e estatísticas
   function openOrganize() {
-    const S = [['added', 'Adicionados recentemente'], ['artist', 'Artista'], ['title', 'Título'], ['year', 'Ano'],
-               ['played', 'Ouvidos recentemente'], ['unplayed', 'Há mais tempo sem ouvir']];
-    const G = [['none', 'Sem grupos'], ['letter', 'Letra do artista'], ['decade', 'Década'], ['genre', 'Gênero']];
-    actionSheet([
-      { title: 'Ordenar por', items: S.map(([k, l]) => ({ act: 's:' + k, label: l, check: sortBy === k })) },
-      { title: 'Agrupar na grade', items: G.map(([k, l]) => ({ act: 'g:' + k, label: l, check: groupBy === k })) },
-      { items: [{ act: 'stats', label: 'Estatísticas da coleção' }] },
-      { items: [{ act: 'cancel', label: 'Fechar', cls: 'strong' }] }
-    ], act => {
-      if (act === 'stats') { openStats(); return; }
-      const [kind, val] = act.split(':');
-      if (kind === 's') { sortBy = val; localStorage.setItem(SORT_KEY, val); }
-      if (kind === 'g') { groupBy = val; localStorage.setItem(GROUP_KEY, val); }
-      current = 0; render();
-    }, isDarkUI());
+    const ic = d => `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    const S = [
+      ['added', 'Adicionados', 'Os que entraram por último aparecem primeiro', ic('<circle cx="10" cy="10" r="7.2"/><path d="M10 6v4l2.6 1.6"/>')],
+      ['artist', 'Artista', 'Em ordem alfabética pelo artista', ic('<circle cx="10" cy="7" r="3.2"/><path d="M3.8 17c.8-3.2 3.3-5 6.2-5s5.4 1.8 6.2 5"/>')],
+      ['title', 'Título', 'Em ordem alfabética pelo nome do disco', ic('<path d="M3 15.5 7 4.5l4 11M4.4 11.8h5.2"/><path d="M17 9.8v5.7M17 12.6c0-1.6-1-2.8-2.4-2.8s-2.4 1.2-2.4 2.8 1 2.9 2.4 2.9 2.4-1.3 2.4-2.9Z"/>')],
+      ['year', 'Ano', 'Do lançamento mais antigo ao mais novo', ic('<rect x="3" y="4.5" width="14" height="12.5" rx="2.5"/><path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4"/>')],
+      ['played', 'Ouvidos', 'Os que você ouviu por último primeiro', ic('<circle cx="10" cy="10" r="7.2"/><path d="m8.4 7 4.2 3-4.2 3Z" fill="currentColor"/>')],
+      ['unplayed', 'Sem ouvir', 'Os esquecidos há mais tempo primeiro', ic('<path d="M5.5 3h9M5.5 17h9M7 3v2.4c0 1.8 3 2.8 3 4.6s-3 2.8-3 4.6V17M13 3v2.4c0 1.8-3 2.8-3 4.6s3 2.8 3 4.6V17"/><path d="M8.4 15.6 10 14l1.6 1.6Z" fill="currentColor"/>')]
+    ];
+    const G = [['none', 'Nenhum'], ['letter', 'Letra'], ['decade', 'Década'], ['genre', 'Gênero']];
+    const desc = () => (S.find(x => x[0] === sortBy) || S[0])[2];
+    document.getElementById('aSheet')?.remove();
+    const m = document.createElement('div');
+    m.className = 'menu' + (isDarkUI() ? ' dark' : ''); m.id = 'aSheet';
+    const gi = Math.max(0, G.findIndex(g => g[0] === groupBy));
+    m.innerHTML = `<div class="menu-box org-box" role="dialog" aria-label="Organizar">
+      <div class="org-head"><b>Organizar</b><button class="org-x" data-x aria-label="Fechar"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <div class="org-sec"><h4>Ordenar por</h4>
+        <div class="org-tiles">${S.map(([k, l, , svg]) => `<button class="org-tile${sortBy === k ? ' on' : ''}" data-s="${k}" aria-pressed="${sortBy === k}">${svg}${l}</button>`).join('')}</div>
+        <div class="org-desc">${esc(desc())}</div></div>
+      ${view === 'grid' ? `<div class="org-sec"><h4>Agrupar</h4>
+        <div class="org-seg" style="--g:${gi}"><i></i>${G.map(([k, l]) => `<button class="${groupBy === k ? 'on' : ''}" data-g="${k}" aria-pressed="${groupBy === k}">${l}</button>`).join('')}</div></div>` : ''}
+      ${collection.length ? `<button class="org-stats" data-stats><span>${ic('<path d="M4 16V10M10 16V4M16 16v-8"/>')}Estatísticas da coleção</span><span class="chev">›</span></button>` : ''}
+    </div>`;
+    const close = then => {
+      if (m.classList.contains('closing')) return;
+      m.classList.add('closing');
+      setTimeout(() => { m.remove(); then && then(); }, 170);
+    };
+    m.addEventListener('click', e => {
+      if (e.target === m || e.target.closest('[data-x]')) return close();
+      if (e.target.closest('[data-stats]')) return close(openStats);
+      const t = e.target.closest('[data-s]'), g = e.target.closest('[data-g]');
+      // As escolhas valem na hora, com o painel aberto
+      if (t && t.dataset.s !== sortBy) {
+        sortBy = t.dataset.s; localStorage.setItem(SORT_KEY, sortBy);
+        m.querySelectorAll('.org-tile').forEach(b => { const on = b === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        m.querySelector('.org-desc').textContent = desc();
+        current = 0; render();
+      }
+      if (g && g.dataset.g !== groupBy) {
+        groupBy = g.dataset.g; localStorage.setItem(GROUP_KEY, groupBy);
+        const seg = m.querySelector('.org-seg');
+        seg.style.setProperty('--g', G.findIndex(x => x[0] === groupBy));
+        seg.querySelectorAll('button').forEach(b => { const on = b === g; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        current = 0; render();
+      }
+    });
+    document.body.appendChild(m);
   }
   $('#orgBtn').addEventListener('click', openOrganize);
   $('#lists').addEventListener('click', e => {
