@@ -58,14 +58,18 @@
     position: sticky; top: 0; z-index: 40; padding-top: var(--sat);
     transition: background .25s, box-shadow .25s;
   }
-  .topbar.scrolled {
+  /* Fundo da barra aparece aos poucos, junto com o título encolhendo */
+  .topbar::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background: color-mix(in srgb, var(--bg) 80%, transparent);
     -webkit-backdrop-filter: saturate(1.6) blur(20px); backdrop-filter: saturate(1.6) blur(20px);
     box-shadow: 0 .5px 0 var(--line);
+    opacity: var(--tbp, 0);
   }
   .tb-in { position: relative; max-width: 920px; margin: 0 auto; height: 46px; display: flex; align-items: center; justify-content: flex-end; padding: 0 12px 0 20px; }
-  .tb-title { position: absolute; left: 20px; transform: translateY(4px); font-size: 17px; font-weight: 600; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
-  .topbar.scrolled .tb-title { opacity: 1; transform: none; }
+  /* Mesmo desenho do título grande na escala final, para a troca ser invisível */
+  .tb-title { position: absolute; left: 20px; font-size: 17px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.1; opacity: 0; pointer-events: none; }
+  .topbar.scrolled .tb-title { opacity: 1; }
   .tb-actions { display: flex; align-items: center; gap: 4px; }
   .icon-btn { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 19px; color: var(--text); transition: background .2s, color .2s; }
   .icon-btn:active { background: var(--line); }
@@ -96,6 +100,7 @@
   /* ---------- Cabeçalho ---------- */
   .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.8px; line-height: 1.1; }
+  header.big h1 { transform-origin: 0 0; width: max-content; }
   .count { font-size: 13px; color: var(--muted); margin-top: 2px; }
   .seg { display: flex; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); overflow: hidden; flex-shrink: 0; }
   .seg button { padding: 7px 14px; font-size: 13px; color: var(--muted); transition: background .2s, color .2s; }
@@ -1279,10 +1284,34 @@
   const queueDiscs = () => { if (!discRaf) discRaf = requestAnimationFrame(updateDiscs); };
 
   // Barra superior: o título pequeno aparece quando o grande sai da tela
+  // O título grande encolhe e sobe até virar o título da barra, acompanhando o dedo.
+  const $h1 = document.querySelector('header.big h1'), $tbTitle = document.querySelector('.tb-title');
+  let titleRaf = 0;
+  function updateTitle() {
+    titleRaf = 0;
+    const y = window.scrollY;
+    const hr = $h1.getBoundingClientRect(), top0 = hr.top + y, left0 = hr.left - ($h1._dx || 0), h = $h1.offsetHeight;
+    const t = $tbTitle.getBoundingClientRect();
+    const s1 = parseFloat(getComputedStyle($tbTitle).fontSize) / parseFloat(getComputedStyle($h1).fontSize);
+    const D = Math.max(1, top0 - (t.top + t.height / 2 - h * s1 / 2));   // rolagem até o encaixe
+    const p = Math.max(0, Math.min(1, y / D));
+    // No quique do topo o título cresce de leve, como no iOS
+    const sc = y < 0 ? 1 + Math.min(.08, -y / 900) : 1 + (s1 - 1) * p;
+    const docked = p >= 1;
+    const flat = docked || (p === 0 && y >= 0);
+    $h1._dx = flat ? 0 : +((t.left - left0) * p).toFixed(2);
+    $h1.style.transform = flat ? '' : `translate3d(${$h1._dx}px,0,0) scale(${sc.toFixed(4)})`;
+    $h1.style.visibility = docked ? 'hidden' : '';
+    $topbar.classList.toggle('scrolled', docked);
+    // O fundo da barra só aparece depois do encaixe (o título grande passa por baixo dela)
+    $topbar.style.setProperty('--tbp', Math.max(0, Math.min(1, (y - D) / 18)).toFixed(3));
+  }
   function onScroll() {
-    $topbar.classList.toggle('scrolled', window.scrollY > 34);
+    if (!titleRaf) titleRaf = requestAnimationFrame(updateTitle);
     queueDiscs();
   }
+  window.addEventListener('resize', onScroll);
+  requestAnimationFrame(updateTitle);
   window.addEventListener('scroll', onScroll, { passive: true });
 
   function renderCF(list) {
