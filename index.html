@@ -352,6 +352,73 @@
   .empty { text-align: center; color: var(--muted); padding: 70px 10px; font-size: 15px; line-height: 1.5; }
 
 
+  /* =================== Estatísticas =================== */
+  #stats .sheet-bar { justify-content: space-between; }
+  #stats .sheet-bar b { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+  .st-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 8px; }
+  .st-card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; min-width: 0; }
+  .st-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 14px; }
+  .st-h span { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .st-h em { font-style: normal; font-size: 12px; color: var(--muted); }
+  .st-big { display: flex; align-items: baseline; gap: 10px; }
+  .st-big b { font-size: 64px; font-weight: 700; letter-spacing: -2.5px; line-height: .95; }
+  .st-big span { font-size: 17px; font-weight: 500; color: var(--muted); }
+  .st-shelf { display: flex; flex-direction: column; gap: 2px; margin-top: 16px; }
+  .st-spine { display: flex; align-items: center; gap: 8px; height: 16px; padding: 0 10px; border-radius: 2px; font-size: 9px; color: var(--ct, #fff); white-space: nowrap;
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 45%, rgba(0,0,0,.16)), var(--c); }
+  .st-spine b { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .st-spine span { margin-left: auto; opacity: .75; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+  .st-facts { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
+  .st-facts div { display: flex; flex-direction: column; gap: 2px; }
+  .st-facts b { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; }
+  .st-facts span { font-size: 12px; color: var(--muted); }
+  .st-cols { display: flex; align-items: stretch; justify-content: space-between; gap: 6px; height: 170px; }
+  .st-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+  .st-col span { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .st-col i { width: min(30px, 100%); border-radius: 8px 8px 3px 3px; background: color-mix(in srgb, #C4693D 28%, transparent); transform-origin: bottom; animation: stGrow .7s cubic-bezier(.2,.8,.2,1) both; }
+  .st-col em { font-style: normal; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .st-col.top span { color: var(--text); font-weight: 700; }
+  .st-col.top i { background: #C4693D; }
+  @keyframes stGrow { from { transform: scaleY(0); } }
+  .st-gen { display: flex; align-items: center; gap: 18px; }
+  .st-vinyl { width: 150px; height: 150px; flex-shrink: 0; animation: stSpin 1.1s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes stSpin { from { transform: rotate(-120deg); opacity: 0; } }
+  .st-legend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .st-leg { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+  .st-leg i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .st-leg span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-leg em { font-style: normal; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .st-arts { display: flex; flex-direction: column; gap: 12px; }
+  .st-art { display: flex; align-items: center; gap: 12px; }
+  .st-mini { position: relative; width: 52px; height: 32px; flex-shrink: 0; }
+  .st-mc { position: absolute; top: 1px; width: 30px; height: 30px; border-radius: 3px; overflow: hidden; box-shadow: -1px 1px 3px rgba(0,0,0,.2); }
+  .st-mc img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .st-an { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .st-an b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .st-bar i { display: block; height: 100%; border-radius: 2px; background: color-mix(in srgb, var(--text) 55%, transparent); transform-origin: left; animation: stGrowX .7s cubic-bezier(.2,.8,.2,1) both; }
+  .st-art.first .st-bar i { background: #C4693D; }
+  @keyframes stGrowX { from { transform: scaleX(0); } }
+  .st-art strong { font-size: 15px; font-weight: 700; }
+  .st-strip { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 0 20px 4px; scrollbar-width: none; }
+  .st-strip::-webkit-scrollbar { display: none; }
+  .st-top { flex: 0 0 124px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; text-align: left; min-width: 0; }
+  .st-cover { position: relative; width: 124px; aspect-ratio: 1; margin-bottom: 4px; }
+  .st-cover .sleeve { width: 100%; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.16); }
+  .st-badge { position: absolute; left: 8px; top: 8px; z-index: 11; padding: 4px 8px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; }
+  .st-top b { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-top span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-rhythm { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .st-mini-card { padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .st-k { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .st-num { font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+  .st-sub { font-size: 12px; color: var(--muted); }
+  .st-spark { width: 100%; height: 32px; margin-top: auto; }
+  .st-ringrow { display: flex; align-items: center; gap: 10px; }
+  .st-ring { width: 54px; height: 54px; flex-shrink: 0; }
+  .st-empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+  @media (prefers-reduced-motion: reduce) { .st-col i, .st-vinyl, .st-bar i { animation: none; } }
+
   /* ---------- Detalhe ---------- */
   .detail {
     position: fixed; inset: 0; z-index: 50; background: var(--bg); color: var(--text); overflow: hidden;
@@ -720,6 +787,25 @@
     #sheet .sheet-body { padding: 4px 16px 16px; min-height: 0; }
     #sheet .sheet-empty { padding: 18px 8px 10px; }
     body.search-open .tb-search { visibility: hidden; }
+
+
+    /* Estatísticas no computador: janela larga em duas colunas */
+    #stats { inset: 48px auto auto calc(50% - min(520px, 46vw)); width: min(1040px, 92vw); height: calc(100vh - 96px); }
+    #stats .sheet-bar { padding: 22px 28px 12px; }
+    #stats .sheet-body { padding: 4px 28px 28px; }
+    .st-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+    .st-grid .full { grid-column: 1 / -1; }
+    .st-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "big shelf" "facts shelf"; column-gap: 36px; align-items: center; }
+    .st-hero .st-big { grid-area: big; }
+    .st-hero .st-shelf { grid-area: shelf; margin: 0; }
+    .st-hero .st-facts { grid-area: facts; justify-content: flex-start; gap: 28px; }
+    .st-big b { font-size: 84px; letter-spacing: -3.5px; }
+    .st-spine { height: 18px; font-size: 10px; }
+    .st-strip { margin: 0; padding: 0 0 6px; }
+    .st-top { flex-basis: 140px; }
+    .st-cover { width: 140px; }
+    .st-top:hover .st-cover .sleeve { transform: translateY(-3px); }
+    .st-cover .sleeve { transition: transform .25s cubic-bezier(.2,.8,.2,1); }
 
     /* Cover Flow: pilha à esquerda, informações à direita */
     .cf { --S: min(46vh, 440px); --T: 18px; display: grid; grid-template-columns: minmax(0, 1fr) 460px; column-gap: 40px; align-items: center; }
@@ -3458,40 +3544,98 @@
   // Estatísticas
   function openStats() {
     document.getElementById('stats')?.remove();
-    const C = collection;
+    const C = collection, N = C.length;
+    const PAL = ['#C4693D', '#C99A3B', '#7C8B4A', '#3F7F86', '#7B4B6B', '#B9AE9C'];
     const count = (arr, keyFn) => { const m = new Map(); arr.forEach(it => { const k = keyFn(it); if (k != null && k !== '') m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()]; };
-    const bars = (entries, fmt) => { const max = Math.max(1, ...entries.map(e => e[1]));
-      return `<div class="bars">${entries.map(([k, v]) => `<div class="row"><span class="k">${esc(fmt ? fmt(k) : k)}</span><span class="bar"><i style="width:${(v / max * 100).toFixed(1)}%"></i></span><span class="v">${v}</span></div>`).join('')}</div>`; };
-    const lps = C.reduce((s2, it) => s2 + discList(it).length, 0);
+    const lps = C.reduce((a, it) => a + discList(it).length, 0);
     const artists = count(C, it => it.artist).sort((a, b) => b[1] - a[1]);
     const decades = count(C, it => { const y = parseInt(it.year); return y ? Math.floor(y / 10) * 10 : null; }).sort((a, b) => a[0] - b[0]);
-    const genres = count(C, it => it.genre).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    const played = C.filter(it => it.plays).sort((a, b) => b.plays - a.plays).slice(0, 5);
+    const g0 = count(C, it => it.genre).sort((a, b) => b[1] - a[1]);
+    const genres = g0.slice(0, 5); const gRest = g0.slice(5).reduce((a, g) => a + g[1], 0); if (gRest) genres.push(['Outros', gRest]);
+    const gTot = genres.reduce((a, g) => a + g[1], 0);
+    const played = C.filter(it => it.plays).sort((a, b) => b.plays - a.plays).slice(0, 8);
     const never = C.filter(it => !it.lastPlayed).length;
-    const month = C.filter(it => it.added && Date.now() - it.added < 30 * 864e5).length;
-    const ms = C.reduce((s2, it) => s2 + (it.tracklist || []).reduce((a2, m) => a2 + m.tracks.reduce((b2, t) => b2 + (t.l || 0), 0), 0), 0);
-    const hours = ms ? `${Math.floor(ms / 3600000)} h ${Math.round(ms % 3600000 / 60000)} min` : '';
+    const heard = N ? Math.round((N - never) / N * 100) : 0;
+    const DAY = 864e5, now = Date.now();
+    const month = C.filter(it => it.added && now - it.added < 30 * DAY).length;
+    const ms = C.reduce((a, it) => a + (it.tracklist || []).reduce((a2, m) => a2 + m.tracks.reduce((b2, t) => b2 + (t.l || 0), 0), 0), 0);
+    const hours = ms ? (ms >= 3600000 ? Math.round(ms / 3600000) + ' h' : Math.round(ms / 60000) + ' min') : '';
+    const sec = (t, sub) => `<div class="st-h"><span>${esc(t)}</span>${sub ? `<em>${esc(sub)}</em>` : ''}</div>`;
+    const colorOf = it => coverColors[it.id] || `hsl(${hue(it.title)} 36% 40%)`;
+
+    // Estante: lombadas dos discos mais recentes, com a cor de cada capa
+    const recent = [...C].sort((a, b) => (b.added || 0) - (a.added || 0)).slice(0, 6);
+    const shelf = recent.map((it, i) => { const c = coverColors[it.id]; return `<div class="st-spine" style="--c:${colorOf(it)};--ct:${c ? textOn(c) : '#fff'};opacity:${(1 - i * .11).toFixed(2)}"><b>${esc(it.title)}</b><span>${esc(it.artist)}</span></div>`; }).join('');
+
+    // Décadas em colunas
+    const dMax = Math.max(1, ...decades.map(d => d[1])), dTop = decades.find(d => d[1] === dMax);
+    const decHTML = decades.map(([d, v]) => `<div class="st-col${v === dMax ? ' top' : ''}"><span>${v}</span><i style="height:${Math.max(5, v / dMax * 100).toFixed(1)}%"></i><em>'${String(d).slice(2)}</em></div>`).join('');
+
+    // Gêneros como o selo de um vinil
+    let a0 = -Math.PI / 2;
+    const arcs = genres.map(([, v], i) => {
+      const a1 = a0 + v / gTot * Math.PI * 2, r = 27, large = a1 - a0 > Math.PI ? 1 : 0;
+      const p = genres.length === 1 ? `<circle cx="50" cy="50" r="${r}" fill="${PAL[i]}"/>`
+        : `<path d="M50 50 L${(50 + r * Math.cos(a0)).toFixed(2)} ${(50 + r * Math.sin(a0)).toFixed(2)} A${r} ${r} 0 ${large} 1 ${(50 + r * Math.cos(a1)).toFixed(2)} ${(50 + r * Math.sin(a1)).toFixed(2)} Z" fill="${PAL[i]}"/>`;
+      a0 = a1; return p;
+    }).join('');
+    const vinyl = `<svg class="st-vinyl" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="#1A1714"/>${[44, 39, 34, 31].map(r => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="#fff" stroke-opacity=".06" stroke-width=".6"/>`).join('')}${arcs}<circle cx="50" cy="50" r="2.2" fill="var(--bg)"/></svg>`;
+    const legend = genres.map(([n, v], i) => `<div class="st-leg"><i style="background:${PAL[i]}"></i><span>${esc(n)}</span><em>${Math.round(v / gTot * 100)}%</em></div>`).join('');
+
+    // Artistas com pilha das próprias capas
+    const aMax = artists[0]?.[1] || 1;
+    const artHTML = artists.slice(0, 5).map(([n, v], i) => {
+      const covers = C.filter(it => it.artist === n).slice(0, 3);
+      return `<div class="st-art${i === 0 ? ' first' : ''}"><div class="st-mini">${covers.map((it, k) => `<div class="st-mc" style="left:${k * 10}px;background:${colorOf(it)}">${it.cover ? `<img src="${esc(it.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>`).join('')}</div>
+        <div class="st-an"><b>${esc(n)}</b><span class="st-bar"><i style="width:${(v / aMax * 100).toFixed(1)}%"></i></span></div><strong>${v}</strong></div>`;
+    }).join('');
+
+    // Mais ouvidos
+    const topHTML = played.map((it, i) => `<button class="st-top" data-open-id="${esc(it.id)}"><div class="st-cover">${sleeveHTML(it)}<span class="st-badge">${it.plays}×</span></div><b>${i + 1}. ${esc(it.title)}</b><span>${esc(it.artist)}</span></button>`).join('');
+
+    // Ritmo: adicionados nos últimos 30 dias, de 3 em 3 dias
+    const pts = Array.from({ length: 10 }, (_, k) => C.filter(it => it.added && now - it.added < (30 - k * 3) * DAY && now - it.added >= (27 - k * 3) * DAY).length);
+    let acc = 0; const cum = pts.map(v => acc += v), cMax = Math.max(1, acc);
+    const spark = `<svg class="st-spark" viewBox="0 0 130 32" aria-hidden="true"><polyline points="${cum.map((v, k) => `${(2 + k * 14).toFixed(0)},${(29 - v / cMax * 25).toFixed(1)}`).join(' ')}" fill="none" stroke="#C4693D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="128" cy="${(29 - cum[9] / cMax * 25).toFixed(1)}" r="3" fill="#C4693D"/></svg>`;
+    const R = 22, CIRC = 2 * Math.PI * R;
+    const ring = `<svg class="st-ring" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="${R}" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="27" cy="27" r="${R}" fill="none" stroke="#7C8B4A" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(CIRC * heard / 100).toFixed(1)} ${CIRC.toFixed(1)}" transform="rotate(-90 27 27)"/></svg>`;
+
     const el = document.createElement('div');
     el.className = 'sheet stats'; el.id = 'stats';
-    el.innerHTML = `<div class="sheet-bar"><b>Estatísticas</b><button class="sheet-cancel" data-close>Fechar</button></div>
-      <div class="sheet-body">
-        <div class="st-tiles">
-          <div class="tile"><b>${C.length}</b><span>${C.length === 1 ? 'disco' : 'discos'}</span></div>
-          <div class="tile"><b>${lps}</b><span>vinis no total</span></div>
-          <div class="tile"><b>${artists.length}</b><span>${artists.length === 1 ? 'artista' : 'artistas'}</span></div>
-          <div class="tile"><b>${wishlist.length}</b><span>nos desejos</span></div>
-        </div>
-        ${hours ? `<div class="st-sec"><div class="st-line"><span>Tempo de música</span><span>${hours}</span></div></div>` : ''}
-        ${artists.length ? `<div class="st-sec"><h3>Artistas com mais discos</h3>${bars(artists.slice(0, 5))}</div>` : ''}
-        ${decades.length ? `<div class="st-sec"><h3>Por década</h3>${bars(decades, decadeLabel)}</div>` : ''}
-        ${genres.length ? `<div class="st-sec"><h3>Gêneros</h3>${bars(genres)}</div>` : ''}
-        ${played.length ? `<div class="st-sec"><h3>Mais ouvidos</h3>${played.map(it => `<div class="st-line"><span>${esc(it.title)} · ${esc(it.artist)}</span><span>${it.plays}×</span></div>`).join('')}</div>` : ''}
-        ${C.length ? `<div class="st-sec">
-          <div class="st-line"><span>Adicionados nos últimos 30 dias</span><span>${month}</span></div>
-          <div class="st-line"><span>Nunca marcados como ouvidos</span><span>${never}</span></div>
-        </div>` : ''}
-      </div>`;
-    el.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeStats(); });
+    el.innerHTML = `<div class="sheet-bar"><b>Estatísticas</b><button class="org-x" data-close aria-label="Fechar"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+      <div class="sheet-body"><div class="st-grid">
+        <section class="st-card st-hero full">
+          <div class="st-big"><b>${N}</b><span>${N === 1 ? 'disco na estante' : 'discos na estante'}</span></div>
+          ${shelf ? `<div class="st-shelf">${shelf}</div>` : ''}
+          <div class="st-facts">
+            <div><b>${lps}</b><span>vinis</span></div>
+            <div><b>${artists.length}</b><span>${artists.length === 1 ? 'artista' : 'artistas'}</span></div>
+            ${hours ? `<div><b>${hours}</b><span>de música</span></div>` : ''}
+            <div><b>${wishlist.length}</b><span>desejos</span></div>
+          </div>
+        </section>
+        ${decades.length ? `<section class="st-card">${sec('Por década', dTop ? (dTop[0] >= 2000 ? `anos ${dTop[0]} lideram` : `anos ${String(dTop[0]).slice(2)} lideram`) : '')}<div class="st-cols">${decHTML}</div></section>` : ''}
+        ${genres.length ? `<section class="st-card">${sec('Gêneros', g0.length + (g0.length === 1 ? ' estilo' : ' estilos'))}<div class="st-gen">${vinyl}<div class="st-legend">${legend}</div></div></section>` : ''}
+        ${artists.length ? `<section class="st-card">${sec('Artistas com mais discos')}<div class="st-arts">${artHTML}</div></section>` : ''}
+        ${N ? `<section class="st-rhythm">
+          <div class="st-card st-mini-card"><div class="st-k">Últimos 30 dias</div><b class="st-num">+${month}</b><span class="st-sub">${month === 1 ? 'disco adicionado' : 'discos adicionados'}</span>${spark}</div>
+          <div class="st-card st-mini-card"><div class="st-k">Já ouvidos</div><div class="st-ringrow">${ring}<b class="st-num">${heard}%</b></div><span class="st-sub">${never ? `${never} ${never === 1 ? 'disco ainda espera' : 'discos ainda esperando'}` : 'todos já tocaram'}</span></div>
+        </section>` : ''}
+        ${played.length ? `<section class="st-plays full">${sec('Mais ouvidos', 'vezes marcados')}<div class="st-strip">${topHTML}</div></section>` : ''}
+        ${!N ? '<p class="st-empty">Adicione discos para ver as estatísticas da sua coleção.</p>' : ''}
+      </div></div>`;
+    el.addEventListener('click', e => {
+      if (e.target.closest('[data-close]')) { closeStats(); return; }
+      const t = e.target.closest('[data-open-id]'); if (t) { const id = t.dataset.openId; closeStats(); openDetail(id, false, null); }
+    });
+    // Roda do mouse sobre a fileira de capas: rola para o lado
+    const strip = el.querySelector('.st-strip');
+    if (strip) strip.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const max = strip.scrollWidth - strip.clientWidth;
+      if ((e.deltaY > 0 && strip.scrollLeft >= max - 1) || (e.deltaY < 0 && strip.scrollLeft <= 0)) return;
+      e.preventDefault(); strip.scrollBy({ left: e.deltaY, behavior: 'smooth' });
+    }, { passive: false });
     document.body.appendChild(el);
     document.body.classList.add('lock');
   }
