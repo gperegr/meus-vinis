@@ -520,6 +520,15 @@
   .set-warn { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 11px 13px; border-radius: 14px; font-size: 12px; line-height: 1.4;
     background: color-mix(in srgb, #F5A623 12%, transparent); color: var(--text); }
   .set-warn i { width: 7px; height: 7px; border-radius: 50%; background: #F5A623; margin-top: 5px; flex-shrink: 0; }
+  .acct-wait { display: flex; gap: 12px; align-items: flex-start; padding: 14px; margin: 4px 0 14px; border-radius: 16px; background: color-mix(in srgb, var(--text) 6%, transparent); font-size: 13px; line-height: 1.4; color: var(--muted); }
+  .acct-wait b { display: block; color: var(--text); font-size: 15px; margin-bottom: 2px; }
+  .acct-wait .wait-spin { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 18%, transparent); border-top-color: var(--text); animation: waitSpin .8s linear infinite; }
+  @keyframes waitSpin { to { transform: rotate(360deg); } }
+  .pair-page { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 32px; text-align: center; background: var(--bg); color: var(--text); }
+  .pair-page .av { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--muted); margin-bottom: 8px; }
+  .pair-page h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.4px; }
+  .pair-page p { font-size: 15px; color: var(--muted); max-width: 300px; line-height: 1.45; }
+  .pair-page .btn-main { margin-top: 14px; width: 100%; max-width: 320px; }
   .set-foot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 26px; line-height: 1.5; }
   #app { position: relative; z-index: 1; }
   .topbar { z-index: 40; }
@@ -837,7 +846,7 @@
     try {
       // No app instalado (tela de início) a janela do Google não consegue devolver o login,
       // então vamos até a página do Google e voltamos com o login no endereço.
-      if (isStandalone()) { googleRedirect(); return; }
+      if (isStandalone()) { startPairing(); return; }
       const f = await loadFirebase();
       localStorage.setItem(SYNC_KEY, '1');
       const prov = new f.A.GoogleAuthProvider();
@@ -860,31 +869,113 @@
   const OAUTH_KEY = 'catalogo-vinis-oauth';
   const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
   const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-  function googleRedirect() {
+  /* Pareamento com o Safari (app instalado no iPhone):
+     a página de senha do Google trava dentro do app da tela de início. Então o login é feito
+     no Safari, que entrega o login ao app por um código secreto de uso único no Firestore
+     (pareamento/{código}): o app só lê aquele documento e o apaga logo depois. */
+  const PAIR_KEY = 'catalogo-vinis-pareando';
+  let pairUnsub = null;
+  const pairing = () => { try { const p = JSON.parse(localStorage.getItem(PAIR_KEY)); return p && Date.now() - p.t < 15 * 60e3 ? p : null; } catch (e) { return null; } };
+  function startPairing() {
+    const p = { code: rnd() + rnd(), t: Date.now() };
+    localStorage.setItem(PAIR_KEY, JSON.stringify(p));
+    // Abre no Safari (fora do app); precisa acontecer ainda dentro do toque
+    window.open(redirectUri() + '?parear=' + p.code, '_blank');
+    loginBusy = false; syncErr = null;
+    listenPairing();
+    openAccount();
+  }
+  function cancelPairing() {
+    localStorage.removeItem(PAIR_KEY);
+    if (pairUnsub) { pairUnsub(); pairUnsub = null; }
+    refreshAccount();
+  }
+  async function listenPairing() {
+    const p = pairing();
+    if (!p) { localStorage.removeItem(PAIR_KEY); return; }
+    if (pairUnsub || !fbConfig()) return;
+    const f = await loadFirebase();
+    const ref = f.F.doc(f.db, 'pareamento', p.code);
+    pairUnsub = f.F.onSnapshot(ref, async snap => {
+      if (!snap.exists()) return;
+      const tok = snap.data().tok;
+      if (pairUnsub) { pairUnsub(); pairUnsub = null; }
+      localStorage.removeItem(PAIR_KEY);
+      f.F.deleteDoc(ref).catch(() => {});
+      try {
+        loginBusy = true; refreshAccount();
+        localStorage.setItem(SYNC_KEY, '1');
+        await f.A.signInWithCredential(f.auth, f.A.GoogleAuthProvider.credential(tok));
+        toast('Conectado com o Google');
+      } catch (e) {
+        if (!fbUser) localStorage.removeItem(SYNC_KEY);
+        syncErr = explainError(e); console.error(e);
+      }
+      loginBusy = false; refreshAccount();
+    }, e => {
+      pairUnsub = null;
+      syncErr = e && e.code === 'permission-denied'
+        ? ['Falta uma regra no Firestore', 'No Firebase, abra Firestore Database › Regras, cole as regras novas do Meus Vinis e toque em Publicar.']
+        : explainError(e);
+      refreshAccount();
+    });
+    refreshAccount();
+  }
+  // Ao voltar do Safari, o iPhone pode ter pausado o app: retoma a espera
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && pairing() && !pairUnsub && !fbUser) listenPairing(); });
+
+  // Lado do Safari: a página aberta com ?parear= faz o login e entrega ao app
+  function pairPage(state, code) {
+    let el = document.getElementById('pairPage');
+    if (!el) { el = document.createElement('div'); el.id = 'pairPage'; el.className = 'pair-page'; document.body.appendChild(el); }
+    const T = {
+      start: ['Conectar o app do iPhone', 'Entre com o Google aqui no Safari. O app instalado recebe o login sozinho.', '<button class="btn-main" id="pairGo">Entrar com Google</button>'],
+      busy: ['Conectando…', 'Enviando o login para o app.', ''],
+      done: ['Pronto!', 'Volte para o app Meus Vinis: ele já está conectado. Pode fechar esta página.', ''],
+      fail: ['Não deu certo', 'Volte ao app e toque em Entrar com Google de novo.', '']
+    }[state];
+    el.innerHTML = `<div class="av">${userIcon(40)}</div><h2>${T[0]}</h2><p>${T[1]}</p>${T[2]}`;
+    const go = el.querySelector('#pairGo');
+    if (go) go.onclick = () => googleRedirect(code);
+  }
+
+  function googleRedirect(pairCode) {
     const cid = (window.FIREBASE_CONFIG || {}).googleClientId;
     if (!cid) {
       loginBusy = false;
       syncErr = ['Falta configurar o login no app instalado', 'Enquanto isso, entre pelo Safari (gperegr.github.io/meus-vinis): a coleção sincronizada aparece aqui também depois.'];
       refreshAccount(); return;
     }
-    const st = { state: rnd(), nonce: rnd(), t: Date.now() };
+    const st = { state: rnd(), nonce: rnd(), t: Date.now(), pair: pairCode || null };
     localStorage.setItem(OAUTH_KEY, JSON.stringify(st));
     const q = new URLSearchParams({ client_id: cid, redirect_uri: redirectUri(), response_type: 'id_token', scope: 'openid email profile',
       nonce: st.nonce, state: st.state, prompt: 'select_account' });
     location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + q);
   }
   async function finishGoogleRedirect() {
+    const pq = new URLSearchParams(location.search).get('parear');
+    if (pq && /^[0-9a-f]{64}$/.test(pq)) { history.replaceState(null, '', location.pathname); pairPage('start', pq); return; }
+    if (pairing() && isStandalone()) listenPairing();
     if (!/[#&](id_token|error)=/.test(location.hash)) return;
     const h = new URLSearchParams(location.hash.slice(1));
     history.replaceState(null, '', location.pathname + location.search);   // tira o login do endereço
     let st = null; try { st = JSON.parse(localStorage.getItem(OAUTH_KEY)); } catch (e) {}
     localStorage.removeItem(OAUTH_KEY);
     if (!st || h.get('state') !== st.state || Date.now() - st.t > 15 * 60e3) return;
-    if (h.get('error')) { if (h.get('error') !== 'access_denied') toast('O Google não concluiu o login. Tente de novo.'); return; }
+    if (h.get('error')) { if (st.pair) pairPage('start', st.pair); else if (h.get('error') !== 'access_denied') toast('O Google não concluiu o login. Tente de novo.'); return; }
     const tok = h.get('id_token');
     try {
       const claims = JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
       if (claims.nonce !== st.nonce) return;
+      if (st.pair) {
+        pairPage('busy');
+        try {
+          const f = await loadFirebase();
+          await f.F.setDoc(f.F.doc(f.db, 'pareamento', st.pair), { tok, em: Date.now() });
+          pairPage('done');
+        } catch (e) { console.error(e); pairPage('fail'); }
+        return;
+      }
       loginBusy = true; refreshAccount();
       const f = await loadFirebase();
       localStorage.setItem(SYNC_KEY, '1');
@@ -1012,7 +1103,10 @@
         <p>Entre com a sua conta Google para ver os mesmos discos no iPhone e no computador. Tudo continua funcionando sem internet e sincroniza quando a conexão voltar.</p>
       </div>
       ${err}
-      <button class="btn-main" id="acctLogin" ${loginBusy ? 'disabled' : ''}>${loginBusy ? 'Abrindo o Google…' : 'Entrar com Google'}</button>`;
+      ${pairing() && !loginBusy ? `<div class="acct-wait"><i class="wait-spin"></i><span><b>Esperando o login no Safari</b>Entre com o Google na página que abriu e volte para cá.</span></div>
+        <button class="btn-main" id="acctLogin">Abrir o Safari de novo</button>
+        <button class="btn-line" id="acctPairCancel">Cancelar</button>`
+      : `<button class="btn-main" id="acctLogin" ${loginBusy ? 'disabled' : ''}>${loginBusy ? 'Conectando…' : 'Entrar com Google'}</button>`}`;
     const last = +localStorage.getItem(LAST_KEY) || 0;
     const cloud = [...remoteDocs.values()].filter(Boolean).length;
     const state = !navigator.onLine ? ['warn', 'Sem internet. Sincroniza quando a conexão voltar.']
@@ -1041,6 +1135,7 @@
     el.addEventListener('click', e => {
       if (e.target.closest('[data-close]')) { closeAccount(); return; }
       if (e.target.closest('#acctLogin')) { signIn(); return; }
+      if (e.target.closest('#acctPairCancel')) { cancelPairing(); return; }
       if (e.target.closest('#acctNow')) {
         if (!fbUser) return;
         syncState = 'syncing'; refreshAccount();

@@ -39,6 +39,13 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Login do app instalado no iPhone: o Safari entrega o login por um código secreto de uso único
+    match /pareamento/{code} {
+      allow get, delete: if code.size() == 64;
+      allow create: if code.size() == 64
+        && request.resource.data.keys().hasOnly(['tok', 'em'])
+        && request.resource.data.tok is string && request.resource.data.tok.size() < 4096;
+    }
   }
 }
 ```
