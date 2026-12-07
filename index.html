@@ -816,6 +816,7 @@
     if (code === 'auth/popup-blocked') return ['A janela do Google foi bloqueada', 'Toque em "Entrar com Google" de novo. Se continuar, permita janelas pop-up para este site nos ajustes do navegador.'];
     if (code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported' || (isStandalone() && /popup|redirect|storage/i.test(code)))
       return ['O login não abriu no app instalado', 'Feche e abra o app e tente de novo. Se não funcionar, use o Meus Vinis direto no Safari (gperegr.github.io/meus-vinis), onde o login do Google funciona.'];
+    if (code === 'auth/invalid-credential' || code === 'auth/invalid-idp-response') return ['O Firebase não aceitou o login do Google', 'O ID do cliente do Google no app não é o mesmo do Firebase (Authentication › Método de login › Google › Configuração do SDK da Web).'];
     if (code === 'auth/too-many-requests') return ['Muitas tentativas', 'Espere alguns minutos e tente de novo.'];
     if (code === 'auth/user-disabled') return ['Conta desativada', 'Esta conta foi desativada no Firebase. Use outra conta Google.'];
     if (code === 'permission-denied' || /permission/i.test(msg)) return ['O Firebase recusou a gravação', 'No Firebase, abra Firestore Database › Regras, cole as regras do Meus Vinis e toque em Publicar.'];
@@ -834,6 +835,9 @@
     if (!fbConfig()) { toast('A sincronização ainda não foi configurada'); return; }
     loginBusy = true; syncErr = null; refreshAccount();
     try {
+      // No app instalado (tela de início) a janela do Google não consegue devolver o login,
+      // então vamos até a página do Google e voltamos com o login no endereço.
+      if (isStandalone()) { googleRedirect(); return; }
       const f = await loadFirebase();
       localStorage.setItem(SYNC_KEY, '1');
       const prov = new f.A.GoogleAuthProvider();
@@ -851,6 +855,49 @@
     }
     loginBusy = false; refreshAccount();
   }
+  // Login por redirecionamento direto com o Google (OpenID Connect), sem depender de
+  // janela pop-up nem do armazenamento de outro domínio, que o iPhone bloqueia no app instalado.
+  const OAUTH_KEY = 'catalogo-vinis-oauth';
+  const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
+  const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  function googleRedirect() {
+    const cid = (window.FIREBASE_CONFIG || {}).googleClientId;
+    if (!cid) {
+      loginBusy = false;
+      syncErr = ['Falta configurar o login no app instalado', 'Enquanto isso, entre pelo Safari (gperegr.github.io/meus-vinis): a coleção sincronizada aparece aqui também depois.'];
+      refreshAccount(); return;
+    }
+    const st = { state: rnd(), nonce: rnd(), t: Date.now() };
+    localStorage.setItem(OAUTH_KEY, JSON.stringify(st));
+    const q = new URLSearchParams({ client_id: cid, redirect_uri: redirectUri(), response_type: 'id_token', scope: 'openid email profile',
+      nonce: st.nonce, state: st.state, prompt: 'select_account' });
+    location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + q);
+  }
+  async function finishGoogleRedirect() {
+    if (!/[#&](id_token|error)=/.test(location.hash)) return;
+    const h = new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null, '', location.pathname + location.search);   // tira o login do endereço
+    let st = null; try { st = JSON.parse(localStorage.getItem(OAUTH_KEY)); } catch (e) {}
+    localStorage.removeItem(OAUTH_KEY);
+    if (!st || h.get('state') !== st.state || Date.now() - st.t > 15 * 60e3) return;
+    if (h.get('error')) { if (h.get('error') !== 'access_denied') toast('O Google não concluiu o login. Tente de novo.'); return; }
+    const tok = h.get('id_token');
+    try {
+      const claims = JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      if (claims.nonce !== st.nonce) return;
+      loginBusy = true; refreshAccount();
+      const f = await loadFirebase();
+      localStorage.setItem(SYNC_KEY, '1');
+      await f.A.signInWithCredential(f.auth, f.A.GoogleAuthProvider.credential(tok));
+      toast('Conectado com o Google');
+    } catch (e) {
+      if (!fbUser) localStorage.removeItem(SYNC_KEY);
+      syncErr = explainError(e); console.error(e);
+      openAccount();
+    }
+    loginBusy = false; refreshAccount();
+  }
+
   async function signOutSync() {
     if (unsubRemote) { unsubRemote(); unsubRemote = null; }
     if (fb) await fb.A.signOut(fb.auth).catch(() => {});
@@ -2903,6 +2950,7 @@
   setLabels(showLabels);
   setView(view);
   protectStorage();
+  finishGoogleRedirect();
   updateAcctBtn();
   if (fbConfig() && localStorage.getItem(SYNC_KEY)) loadFirebase().catch(setSyncError);
   window.addEventListener('resize', queueDiscs);
