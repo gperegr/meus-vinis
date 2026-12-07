@@ -64,7 +64,7 @@
     -webkit-text-size-adjust: 100%;
     transition: background .35s, color .35s;
   }
-  body.lock { overflow: hidden; }
+  /* (a trava fica só no html: com overflow no html E no body, o body vira o rolador e a barra fixa do topo some) */
   /* Celular deitado: o app é só vertical (o iPhone não deixa um app da web travar a rotação) */
   .rotate { display: none; }
   @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
@@ -75,7 +75,7 @@
   }
   @keyframes rotBack { 0%, 25% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } }
   /* Com menu ou painel aberto, a página do fundo não rola */
-  html.locked, html.locked body { overflow: hidden; overscroll-behavior: none; }
+  html.locked { overflow: hidden; overscroll-behavior: none; }
   html.locked body { padding-right: var(--sbw, 0px); }   /* sem pulo quando a barra de rolagem some */
   .sheet-body, .menu-box, .lb-track { overscroll-behavior: contain; }
   button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
