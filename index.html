@@ -717,6 +717,9 @@
     .cf-more { display: block !important; margin-top: 30px; }
     .cf-more .trk { border-top-color: color-mix(in srgb, var(--text) 9%, transparent); }
     .cf-more .side { margin: 0; }
+    .cf-more .side + .side { margin-top: 18px; }
+    .cf-tracks { max-height: calc(100vh - 470px); min-height: 120px; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px;
+      -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
     .cf-btns { display: flex; gap: 10px; margin-top: 28px; }
     .cf-btns a, .cf-btns button { padding: 11px 18px; border-radius: 22px; font-size: 14px; font-weight: 600; text-decoration: none; }
     .cf-btns .sp { background: #1ED760; color: #050505; }
@@ -1884,14 +1887,20 @@
     if ($cfInfo._h !== html) { $cfInfo._h = html; $cfInfo.innerHTML = html; }
   }
 
-  // Primeiro lado do disco (até 6 faixas) para o painel do Cover Flow no computador
+  // Todas as faixas, separadas por lado, para o painel do Cover Flow no computador
   function cfSideA(it) {
-    const tl = (it.tracklist || []).flatMap(m => m.tracks || []);
-    if (!tl.length) return '';
-    const m0 = /^([A-Z])\d*$/.exec(tl[0].n || ''), letter = m0 ? m0[1] : null;
-    const side = (letter ? tl.filter(t => (t.n || '').startsWith(letter)) : tl).slice(0, 6);
-    return `<div class="side"><div class="side-h">${letter ? 'Lado ' + letter : 'Faixas'}</div>${side.map(t =>
-      `<div class="trk"><span class="n">${esc(t.n)}</span><span class="tt">${esc(t.t)}</span><span class="d">${fmtLen(t.l)}</span></div>`).join('')}</div>`;
+    const tl = it.tracklist || [];
+    if (!tl.some(m => (m.tracks || []).length)) return '';
+    const sides = [];
+    tl.forEach((m, mi) => (m.tracks || []).forEach(t => {
+      const mm = /^([A-Z])\d*$/.exec(t.n || '');
+      const key = mm ? 'Lado ' + mm[1] : (tl.length > 1 ? 'Disco ' + (mi + 1) : 'Faixas');
+      let sd = sides[sides.length - 1];
+      if (!sd || sd.key !== key) { sd = { key, tracks: [] }; sides.push(sd); }
+      sd.tracks.push(t);
+    }));
+    return `<div class="cf-tracks">${sides.map(sd => `<div class="side"><div class="side-h">${esc(sd.key)}<span>${fmtLen(sd.tracks.reduce((a, t) => a + (t.l || 0), 0))}</span></div>${sd.tracks.map(t =>
+      `<div class="trk"><span class="n">${esc(t.n)}</span><span class="tt">${esc(t.t)}</span><span class="d">${fmtLen(t.l)}</span></div>`).join('')}</div>`).join('')}</div>`;
   }
 
   /* Cor da lombada: tirada da própria capa (média dos pixels, puxando para as cores mais vivas).
