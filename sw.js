@@ -1,5 +1,5 @@
 // Meus Vinis: cache local de imagens, dados e do próprio app
-const VERSAO = 'v36';
+const VERSAO = 'v37';
 const APP = 'app-' + VERSAO;
 const IMAGENS = 'imagens-v1';
 const DADOS = 'dados-v1';
@@ -37,19 +37,35 @@ self.addEventListener('fetch', e => {
     const ehImagem = req.destination === 'image' || req.mode === 'no-cors' ||
       /\.(jpe?g|png|gif|webp)$/i.test(url.pathname) || /\/(front|back)(-\d+)?$/.test(url.pathname);
     // Imagens não mudam: depois de baixadas, vêm sempre do aparelho
-    if (ehImagem) { e.respondWith(cacheFirst(req, IMAGENS)); return; }
+    if (ehImagem) { e.respondWith(imagemCacheFirst(req)); return; }
     e.respondWith(cacheWithTTL(req, DADOS, VALIDADE_DADOS));
     return;
   }
   // SDK do Firebase (versão fixa no endereço, não muda)
   if (host === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) { e.respondWith(cacheFirst(req, APP)); return; }
-  if (host === 'i.discogs.com' || host.endsWith('.discogs.com') && req.destination === 'image') { e.respondWith(cacheFirst(req, IMAGENS)); return; }
+  if (host === 'i.discogs.com' || host.endsWith('.discogs.com') && req.destination === 'image') { e.respondWith(imagemCacheFirst(req)); return; }
   if (host === 'api.discogs.com') { e.respondWith(cacheWithTTL(req, DADOS, url.pathname.includes('/search') ? VALIDADE_BUSCA : VALIDADE_DADOS)); return; }
   if (host === 'musicbrainz.org') {
     const ttl = url.pathname.endsWith('/release') ? VALIDADE_BUSCA : VALIDADE_DADOS;
     e.respondWith(cacheWithTTL(req, DADOS, ttl));
   }
 });
+
+// Imagens: tenta baixar em modo CORS (assim o app consegue ler a cor da capa para a lombada);
+// se o site não permitir, baixa do jeito normal. Fica guardada no aparelho do mesmo jeito.
+async function imagemCacheFirst(req) {
+  const cache = await caches.open(IMAGENS);
+  const hit = await cache.match(req.url);
+  if (hit && (hit.type !== 'opaque' || req.mode !== 'cors')) return hit;
+  let res = null;
+  try { const r = await fetch(req.url, { mode: 'cors', credentials: 'omit' }); if (r.ok) res = r; } catch (e) {}
+  if (!res) {
+    if (req.mode === 'cors') return fetch(req);
+    res = await fetch(req.url, { mode: 'no-cors', credentials: 'omit' });
+  }
+  if (res.ok || res.type === 'opaque') cache.put(req.url, res.clone()).catch(() => {});
+  return res;
+}
 
 async function cacheFirst(req, nome) {
   const cache = await caches.open(nome);

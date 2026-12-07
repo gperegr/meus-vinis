@@ -263,8 +263,6 @@
   }
   .card .vinyl.small { width: 50%; top: 15%; left: calc(26% + var(--out) * 10% + var(--i) * 6.9% * var(--out)); }
   .card:active .art { --out: 1 !important; }
-  .card .sleeve { transform-origin: 50% 50%; backface-visibility: hidden; }
-  @media (prefers-reduced-motion: reduce) { .card .sleeve { transform: none !important; } }
   /* Mostrar/ocultar informações: os textos encolhem e somem, e a grade se aproxima, tudo suave */
   .grid { --ease: cubic-bezier(.2,.8,.2,1); transition: row-gap .42s var(--ease), margin-top .42s var(--ease); overflow-anchor: none; }
   .card .t, .card .a, .card .m { max-height: 22px;
@@ -282,24 +280,45 @@
   .card:active .art { transform: scale(.98); }
 
   /* ---------- Cover Flow ---------- */
-  .cf { --S: min(46vw, 200px); }
+  /* Cover Flow vertical: a capa em destaque de frente; as outras deitadas, mostrando a lombada
+     (cor tirada da capa, com título e artista). Cada disco é uma caixa 3D: frente, verso e duas lombadas. */
+  .cf { --S: min(70vw, 300px); --T: 28px; }
   .cf-stage {
-    position: relative; height: calc(var(--S) * 1.62); margin: 14px -20px 0;
-    perspective: 700px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+    position: relative; height: var(--stageH, 560px); margin: 6px -20px 0;
+    perspective: 1100px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
   }
   .cf-item {
-    position: absolute; left: 50%; top: 26px; width: var(--S); height: var(--S); margin-left: calc(var(--S) / -2);
-    transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .3s;
-    -webkit-box-reflect: below 2px linear-gradient(transparent 62%, rgba(255,255,255,.26));
-    will-change: transform;
+    position: absolute; left: 50%; top: 50%; width: var(--S); height: var(--S); margin: calc(var(--S) / -2) 0 0 calc(var(--S) / -2);
+    transform-style: preserve-3d; transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .3s;
   }
-  .cf-item .sleeve { width: 100%; border-radius: 3px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+  .cf-stage.dragging .cf-item { transition: none; }
+  .cf-item > * { opacity: var(--op, 1); }
+  .cf-item[data-side="b"] :is(.sleeve, .cf-back, .spine.bot), .cf-item[data-side="a"] :is(.sleeve, .cf-back, .spine.top) { visibility: hidden; }
+  .cf-item .sleeve { width: 100%; border-radius: 3px; transform: translateZ(calc(var(--T) / 2)); box-shadow: 0 14px 40px rgba(0,0,0,.55); transition: box-shadow .4s; }
+  .cf-item:not(.on) .sleeve { box-shadow: none; }
+  .cf-item .cf-back { position: absolute; inset: 0; border-radius: 3px; background: var(--c2, #1b1b1b); transform: translateZ(calc(var(--T) / -2)) rotateY(180deg); backface-visibility: hidden; }
+  .spine {
+    position: absolute; left: 0; top: 50%; width: 100%; height: var(--T); margin-top: calc(var(--T) / -2);
+    display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 2px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 45%, rgba(0,0,0,.18)), var(--c, #444);
+    color: var(--ct, #fff); font-size: 11px; line-height: 1; white-space: nowrap; backface-visibility: hidden;
+    box-shadow: inset 0 0 0 .5px rgba(0,0,0,.25);
+    transition: background-color .4s;
+  }
+  .spine b { font-weight: 700; letter-spacing: .02em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .spine span { margin-left: auto; opacity: .72; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; max-width: 45%; }
+  .spine.top { transform: rotateX(90deg) translateZ(calc(var(--S) / 2)); }
+  .spine.bot { transform: rotateX(-90deg) translateZ(calc(var(--S) / 2)); }
   /* Só a capa em destaque mostra o disco; ao sair de foco ele entra de volta na capa */
   .cf-item .vinyl { width: 93.3%; top: 3.3%; left: calc(3% + var(--i) * 1%); transition: left .35s cubic-bezier(.4,0,.2,1); }
   .cf-item .vinyl.small { width: 60%; top: 20%; left: 20%; }
   .cf-item.on .vinyl { left: calc(17.8% + var(--i) * 8.9% * var(--k3, 1)); transition: left .6s cubic-bezier(.2,.8,.2,1) .35s; }
   .cf-item.on .vinyl.small { left: calc(36% + var(--i) * 8.9%); }
+  /* Fora de foco o disco fica guardado (e invisível, para não riscar as lombadas vizinhas) */
+  .cf-item:not(.on) .vinyl { visibility: hidden; transition: left .35s cubic-bezier(.4,0,.2,1), visibility 0s .35s; }
+  body.cf-mode #app { padding-bottom: calc(var(--sab) + 4px); }
   .cf-stage.instant .cf-item, .cf-stage.instant .vinyl { transition: none !important; }
+  .cf-pos { font-size: 12px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
 
   .slider { -webkit-appearance: none; appearance: none; display: block; width: 220px; max-width: 70%; height: 16px; margin: 4px auto 0; background: transparent; }
   .slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--line) var(--p, 0%)); }
@@ -308,7 +327,7 @@
   .slider::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
   .slider::-moz-range-thumb { width: 16px; height: 16px; border: none; border-radius: 50%; background: var(--accent); }
 
-  .cf-info { text-align: center; margin-top: 18px; min-height: 140px; }
+  .cf-info { text-align: center; margin-top: 10px; min-height: 96px; }
   .cf-info h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
   .cf-info .a { font-size: 15px; color: var(--muted); margin-top: 4px; }
   .cf-info .m { font-size: 13px; color: var(--muted); margin-top: 6px; }
@@ -480,11 +499,12 @@
 
   /* Cover Flow: fundo tirado da capa em destaque */
   .cf-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-  .cf-bg i { position: absolute; inset: -30%; background: center / cover no-repeat; filter: blur(64px) saturate(1.35) brightness(.55); opacity: 0; transition: opacity .7s ease; transform: translateZ(0); }
-  .cf-bg i.on { opacity: .6; }
+  /* Fundo: a capa reduzida a poucos pixels e ampliada já fica desfocada, sem filtro de blur
+     (o blur ao vivo era refeito a cada quadro e travava o arrasto no celular) */
+  .cf-bg canvas { position: absolute; inset: -6%; width: 112%; height: 112%; opacity: 0; transition: opacity .7s ease; }
+  .cf-bg canvas.on { opacity: .6; }
   .cf-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 25%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 60%, color-mix(in srgb, var(--bg) 90%, transparent) 100%); }
-  html:not(.dark) .cf-bg i { filter: blur(64px) saturate(1.25) brightness(1.08); }
-  html:not(.dark) .cf-bg i.on { opacity: .45; }
+  html:not(.dark) .cf-bg canvas.on { opacity: .45; }
 
   /* Configurações */
   .set-sec { margin-top: 24px; }
@@ -669,7 +689,7 @@
 
 <div class="rotate" aria-live="polite"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><rect x="13" y="4" width="18" height="36" rx="4" stroke="currentColor" stroke-width="2"/><path d="M19.5 35h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Vire o celular na vertical</div>
 
-<div class="cf-bg" id="cfBg" hidden><i></i><i></i></div>
+<div class="cf-bg" id="cfBg" hidden><canvas width="10" height="10"></canvas><canvas width="10" height="10"></canvas></div>
 
 <div id="app">
   <header class="big">
@@ -688,7 +708,7 @@
     <div class="grid" id="grid"></div>
     <div class="cf" id="cf" hidden>
       <div class="cf-stage" id="cfStage"></div>
-      <input type="range" class="slider" id="cfSlider" min="0" max="0" value="0" aria-label="Posição">
+      <input type="range" class="slider" id="cfSlider" min="0" max="0" value="0" aria-label="Posição" hidden>
       <div class="cf-info" id="cfInfo"></div>
     </div>
     <div class="empty" id="empty" hidden></div>
@@ -1551,8 +1571,7 @@
       </button>`;
     const html = groupBy === 'none' ? list.map(card).join('')
       : groupItems(list).map(g => `<div class="g-head"><b>${esc(g.label)}</b><span>${g.items.length}</span></div>` + g.items.map(card).join('')).join('');
-    if (patchList($grid, html, '.card', '.art')) cards = [...$grid.querySelectorAll('.card .art .sleeve')];
-    updateDiscs();
+    patchList($grid, html, '.card', '.art');
   }
 
   // Atualiza uma lista sem recriar o que não mudou: as capas já carregadas
@@ -1579,32 +1598,6 @@
     return true;
   }
 
-  // Movimento ao rolar: a capa inteira inclina de leve e se desloca alguns pixels,
-  // conforme a posição na tela. A arte nunca é cortada nem ampliada.
-  let cards = [], discRaf = 0;
-  const TILT = 7, LIFT = 7; // graus de inclinação e pixels de deslocamento nas bordas da tela
-  function updateDiscs() {
-    discRaf = 0;
-    if (view !== 'grid' || !cards.length) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const vh = window.innerHeight, todo = [];
-    const max = Math.max(0, document.documentElement.scrollHeight - vh), y = window.scrollY;
-    // No "quique" do iOS (rolagem além do início/fim) as capas ficam paradas
-    const over = y - Math.max(0, Math.min(max, y));
-    // Perto do fim o efeito some aos poucos: as últimas capas assentam retas, sem pulo
-    const left = Math.max(0, max - Math.max(0, Math.min(max, y)));
-    const e = max < 1 ? 0 : Math.min(1, left / 260), amt = e * e * (3 - 2 * e);
-    for (const el of cards) {
-      const r = el.parentElement.getBoundingClientRect();
-      const top = r.top + over;
-      if (top + r.height < -60 || top > vh + 60) continue;
-      const t = amt * Math.max(-1, Math.min(1, (top + r.height / 2 - vh / 2) / (vh / 2)));
-      const v = `perspective(900px) translate3d(0, ${(t * LIFT).toFixed(1)}px, 0) rotateX(${(-t * TILT).toFixed(2)}deg)`;
-      if (el._tf !== v) todo.push(el, v);
-    }
-    for (let i = 0; i < todo.length; i += 2) { todo[i]._tf = todo[i + 1]; todo[i].style.transform = todo[i + 1]; }
-  }
-  const queueDiscs = () => { if (!discRaf) discRaf = requestAnimationFrame(updateDiscs); };
 
   // Barra superior: o título pequeno aparece quando o grande sai da tela
   // O título grande encolhe e sobe até virar o título da barra, acompanhando o dedo.
@@ -1631,7 +1624,6 @@
   }
   function onScroll() {
     if (!titleRaf) titleRaf = requestAnimationFrame(updateTitle);
-    queueDiscs();
   }
   window.addEventListener('resize', onScroll);
 
@@ -1679,40 +1671,116 @@
   requestAnimationFrame(updateTitle);
   window.addEventListener('scroll', onScroll, { passive: true });
 
+  function spineHTML(it, cls) {
+    return `<div class="spine ${cls}"><b>${esc(it.title)}</b><span>${esc(it.artist)}</span></div>`;
+  }
   function renderCF(list) {
     current = Math.max(0, Math.min(list.length - 1, current));
+    cfPos = current;
     const html = list.map((it, i) => `
-      <div class="cf-item${i === current ? ' on' : ''}" data-i="${i}" data-id="${esc(it.id)}">${discsHTML(it, 3)}${sleeveHTML(it)}</div>`).join('');
+      <div class="cf-item${i === current ? ' on' : ''}" data-i="${i}" data-id="${esc(it.id)}" style="${spineVars(it)}">${discsHTML(it, 3)}<div class="cf-back"></div>${spineHTML(it, 'top')}${spineHTML(it, 'bot')}${sleeveHTML(it)}</div>`).join('');
+    fitCF();
     if (!patchList($cfStage, html, '.cf-item', '.sleeve')) { layoutCF(); return; }
-    $cfSlider.max = list.length - 1;
+    cfM = null;
+    $cfStage.querySelectorAll('.cf-item').forEach(el => { el._tf = el._op = el._vis = el._z = el._on = el._side = undefined; });
     // Redesenho sem animação: cada capa e disco já nasce no lugar
     $cfStage.classList.add('instant');
     layoutCF();
     requestAnimationFrame(() => requestAnimationFrame(() => $cfStage.classList.remove('instant')));
+    list.forEach(it => coverColor(it));
+  }
+  // Altura do palco: o que sobra da tela abaixo do cabeçalho, deixando espaço para o título
+  function fitCF() {
+    const top = $cfStage.getBoundingClientRect().top + window.scrollY;
+    const sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
+    $cfStage.style.setProperty('--stageH', Math.max(380, Math.round(window.innerHeight - top - 124 - sab)) + 'px');
+    // Garante que a página não role no Cover Flow: o que sobrar sai da altura do palco
+    const extra = document.documentElement.scrollHeight - window.innerHeight;
+    if (extra > 0) $cfStage.style.setProperty('--stageH', Math.max(380, $cfStage.clientHeight - extra) + 'px');
   }
 
-  function layoutCF() {
+  // Posição contínua (cfPos) para o dedo arrastar as capas; ao soltar, para na capa mais próxima
+  let cfPos = 0;
+  // Medidas guardadas (ler estilos a cada quadro do arrasto pesa no celular)
+  let cfM = null, cfEls = [];
+  function measureCF() {
+    cfEls = [...$cfStage.querySelectorAll('.cf-item')];
+    cfM = { S: cfEls[0]?.offsetWidth || 280, T: parseFloat(getComputedStyle($('#cf')).getPropertyValue('--T')) || 28, G: 18, g: 3, H: $cfStage.clientHeight / 2 };
+  }
+  function layoutCF(pos) {
     const list = filtered();
-    const S = $cfStage.querySelector('.cf-item')?.offsetWidth || 180;
-    $cfStage.querySelectorAll('.cf-item').forEach((el, i) => {
-      const d = i - current, a = Math.abs(d);
-      let x = 0, rot = 0, z = 70;
-      if (d) { const side = d > 0 ? 1 : -1; x = side * (S * (side > 0 ? .78 : .66) + (a - 1) * S * .15); rot = -side * 62; z = -a * 14; }
-      el.style.transform = `translateX(${x}px) translateZ(${z}px) rotateY(${rot}deg)`;
-      el.classList.toggle('on', d === 0);
-      el.style.zIndex = 100 - a;
-      el.style.opacity = a > 7 ? 0 : 1;
+    if (pos === undefined) pos = cfPos = current;
+    if (!cfM || cfEls.length !== list.length || !cfEls[0]?.isConnected) measureCF();
+    const { S, T, G, g, H } = cfM;
+    const reach = Math.ceil((H - S / 2) / (T + g)) + 2;   // quantas lombadas cabem de cada lado
+    cfEls.forEach((el, i) => {
+      const d = i - pos, a = Math.abs(d);
+      if (a > reach + 1) { if (el._vis !== 0) { el._vis = 0; el.style.visibility = 'hidden'; } return; }
+      const s = d < 0 ? -1 : 1, k = Math.min(a, 1);
+      const y = a <= 1 ? s * a * (S / 2 + G + T / 2) : s * (S / 2 + G + T / 2 + (a - 1) * (T + g));
+      // Some aos poucos perto das bordas do palco
+      const edge = H - Math.abs(y), op = a <= 1 ? 1 : Math.max(0, Math.min(1, edge / (T * 2.2)));
+      const tf = `translate3d(0,${y.toFixed(1)}px,${(-S / 2 * k).toFixed(1)}px) rotateX(${(-s * 90 * k).toFixed(2)}deg)`;
+      if (el._tf !== tf) { el._tf = tf; el.style.transform = tf; }
+      // (opacidade direto na caixa achataria o 3D; vai para as faces)
+      const o = op.toFixed(2); if (el._op !== o) { el._op = o; el.style.setProperty('--op', o); }
+      if (el._vis !== 1) { el._vis = 1; el.style.visibility = ''; }
+      const z = 1000 - Math.round(a * 10); if (el._z !== z) { el._z = z; el.style.zIndex = z; }
+      const on = i === current && a < .5; if (el._on !== on) { el._on = on; el.classList.toggle('on', on); }
+      // Deitada de vez: só a lombada virada para a tela precisa existir
+      const side = a >= .999 ? (s > 0 ? 'b' : 'a') : ''; if (el._side !== side) { el._side = side; el.dataset.side = side; }
     });
-    $cfSlider.value = current;
-    const p = list.length > 1 ? current / (list.length - 1) * 100 : 0;
-    $cfSlider.style.setProperty('--p', p + '%');
     const it = list[current];
     if (!it) { $cfInfo.innerHTML = ''; return; }
     setCfBg(it.cover);
-    $cfInfo.innerHTML = `
+    const html = `
       <h2>${esc(it.title)}</h2>
       <div class="a">${esc(it.artist)}</div>
-      <div class="m">${esc(fullMeta(it))}</div>`;
+      <div class="m">${esc(fullMeta(it))}</div>
+      ${list.length > 1 ? `<div class="cf-pos">${current + 1} de ${list.length}</div>` : ''}`;
+    if ($cfInfo._h !== html) { $cfInfo._h = html; $cfInfo.innerHTML = html; }
+  }
+
+  /* Cor da lombada: tirada da própria capa (média dos pixels, puxando para as cores mais vivas).
+     Fica guardada neste aparelho; enquanto não sai, usa um tom baseado no título. */
+  const COLOR_KEY = 'catalogo-vinis-cores';
+  let coverColors = {}; try { coverColors = JSON.parse(localStorage.getItem(COLOR_KEY)) || {}; } catch (e) {}
+  const colorBusy = new Set();
+  function textOn(hex) {
+    const n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+    return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#141414' : '#FFFFFF';
+  }
+  function spineVars(it) {
+    const c = coverColors[it.id];
+    if (c) return `--c:${c};--ct:${textOn(c)};--c2:${shade(c, .55)}`;
+    const h = hue(it.title);
+    return `--c:hsl(${h} 30% 34%);--ct:#fff;--c2:hsl(${h} 25% 18%)`;
+  }
+  function coverColor(it) {
+    if (!it.cover || coverColors[it.id] || colorBusy.has(it.id)) return;
+    colorBusy.add(it.id);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 24;
+        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, 24, 24);
+        const px = x.getImageData(0, 0, 24, 24).data;
+        let R = 0, G = 0, B = 0, W = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          const r = px[i], g = px[i + 1], b = px[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          const w = 0.15 + (mx ? (mx - mn) / mx : 0) * (mx / 255);   // pixels vivos pesam mais
+          R += r * w; G += g * w; B += b * w; W += w;
+        }
+        const hex = '#' + [R, G, B].map(v => Math.round(v / W).toString(16).padStart(2, '0')).join('');
+        coverColors[it.id] = hex;
+        localStorage.setItem(COLOR_KEY, JSON.stringify(coverColors));
+        const el = $cfStage.querySelector(`.cf-item[data-id="${CSS.escape(it.id)}"]`);
+        if (el) { const c2 = coverColors[it.id]; el.style.setProperty('--c', c2); el.style.setProperty('--ct', textOn(c2)); el.style.setProperty('--c2', shade(c2, .55)); }
+      } catch (e) { /* imagem sem permissão de leitura: fica o tom do título */ }
+    };
+    img.onerror = () => {};
+    img.src = it.cover;
   }
 
   // Rótulo do botão do Cover Flow conforme o que o disco tem
@@ -1738,11 +1806,21 @@
   }
   function swapCfBg(url) {
     cfBgUrl = url;
-    const layers = $cfBg.children, next = layers[cfBgIdx ^ 1];
-    next.style.backgroundImage = `url('${cssUrl(url)}')`;
-    next.classList.add('on');
-    layers[cfBgIdx].classList.remove('on');
-    cfBgIdx ^= 1;
+    const img = new Image();
+    img.onload = () => {
+      if (cfBgUrl !== url) return;
+      const layers = $cfBg.children, next = layers[cfBgIdx ^ 1], x = next.getContext('2d');
+      // Duas reduções seguidas deixam o borrado mais macio
+      const tmp = document.createElement('canvas'); tmp.width = tmp.height = 40;
+      tmp.getContext('2d').drawImage(img, 0, 0, 40, 40);
+      x.clearRect(0, 0, 10, 10); x.drawImage(tmp, 0, 0, 10, 10);
+      x.fillStyle = document.documentElement.classList.contains('dark') ? 'rgba(0,0,0,.38)' : 'rgba(255,255,255,.12)';
+      x.fillRect(0, 0, 10, 10);
+      next.classList.add('on');
+      layers[cfBgIdx].classList.remove('on');
+      cfBgIdx ^= 1;
+    };
+    img.src = url;
   }
 
   function moveCF(step) {
@@ -1750,6 +1828,7 @@
     if (!n) return;
     const next = Math.max(0, Math.min(n - 1, current + step));
     if (next !== current) { current = next; layoutCF(); }
+    else layoutCF();
   }
 
   /* ---------- Tema: automático (grade clara, Cover Flow escuro), claro, escuro ou do sistema ---------- */
@@ -1775,6 +1854,7 @@
     document.querySelectorAll('#viewToggle button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     $('#labelsBtn').hidden = v !== 'grid';
     $cfBg.hidden = v !== 'cf';
+    document.body.classList.toggle('cf-mode', v === 'cf');
     render();
   }
   $('#viewToggle').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
@@ -1795,7 +1875,6 @@
     const follow = now => {
       const dy = anchor.getBoundingClientRect().top - y0;
       if (Math.abs(dy) > .5) window.scrollBy(0, dy);
-      updateDiscs();
       if (now - t0 < 520) requestAnimationFrame(follow);
     };
     requestAnimationFrame(follow);
@@ -1844,28 +1923,64 @@
     const id = r.dataset.id; closeSheet(); openDetail(id);
   });
 
-  /* ---------- Gestos do Cover Flow ---------- */
-  let px = null, pTarget = null, pMoved = false;
-  $cfStage.addEventListener('pointerdown', e => { px = e.clientX; pTarget = e.target.closest('.cf-item'); pMoved = false; });
-  $cfStage.addEventListener('pointermove', e => { if (px !== null && Math.abs(e.clientX - px) > 8) pMoved = true; });
-  window.addEventListener('pointerup', e => {
-    if (px === null) return;
-    const dx = e.clientX - px; px = null;
-    if (Math.abs(dx) > 30) { moveCF(-Math.round(dx / 70) || (dx < 0 ? 1 : -1)); return; }
-    if (!pMoved && pTarget) {
-      const i = +pTarget.dataset.i;
-      if (i === current) { const it = filtered()[i]; if (it) openDetail(it.id, false, pTarget.querySelector('.sleeve')); }
-      else { current = i; layoutCF(); }
-    }
+  /* ---------- Gestos do Cover Flow: arrastar na vertical, as capas seguem o dedo ---------- */
+  const CF_STEP = 46;   // px de arrasto por disco
+  let py = null, pTarget = null, pMoved = false, pStart = 0, pHist = [];
+  $cfStage.addEventListener('pointerdown', e => {
+    py = e.clientY; pStart = cfPos; pTarget = e.target.closest('.cf-item'); pMoved = false; pHist = [[e.timeStamp, e.clientY]];
+    $cfStage.setPointerCapture && $cfStage.setPointerCapture(e.pointerId);
   });
-  window.addEventListener('pointercancel', () => { px = null; });
-  let wheelLock = false;
+  $cfStage.addEventListener('pointermove', e => {
+    if (py === null) return;
+    const dy = e.clientY - py;
+    if (!pMoved && Math.abs(dy) < 8) return;
+    if (!pMoved) { pMoved = true; $cfStage.classList.add('dragging'); }
+    const n = filtered().length;
+    let p = pStart - dy / CF_STEP;
+    if (p < 0) p = p / 3; if (p > n - 1) p = n - 1 + (p - n + 1) / 3;   // resistência nas pontas
+    cfPos = p;
+    const near = Math.max(0, Math.min(n - 1, Math.round(p)));
+    if (near !== current) current = near;
+    layoutCF(p);
+    pHist.push([e.timeStamp, e.clientY]); if (pHist.length > 6) pHist.shift();
+  });
+  const endDrag = e => {
+    if (py === null) return;
+    py = null;
+    $cfStage.classList.remove('dragging');
+    if (pMoved) {
+      // Embalo: um gesto rápido passa várias capas
+      const [t0, y0] = pHist[0], v = pHist.length > 1 ? (e.clientY - y0) / Math.max(1, e.timeStamp - t0) : 0;
+      const n = filtered().length;
+      current = Math.max(0, Math.min(n - 1, Math.round(cfPos - v * 180 / CF_STEP)));
+      layoutCF();
+      return;
+    }
+    // Toque: descobre o disco pela altura do toque (as faces 3D escondidas também recebem toques)
+    const i = cfIndexAt(e.clientY);
+    if (i === null) return;
+    if (i === current) { const it = filtered()[i]; if (it) openDetail(it.id, false, $cfStage.querySelector(`.cf-item[data-i="${i}"] .sleeve`)); }
+    else { current = i; layoutCF(); }
+  };
+  function cfIndexAt(clientY) {
+    const r = $cfStage.getBoundingClientRect(), n = filtered().length;
+    const S = $cfStage.querySelector('.cf-item')?.offsetWidth || 280;
+    const T = parseFloat(getComputedStyle($('#cf')).getPropertyValue('--T')) || 28, G = 18, g = 3;
+    const dy = clientY - (r.top + r.height / 2), a = Math.abs(dy);
+    if (a <= S / 2 + G / 2) return current;
+    const k = Math.max(1, Math.round(1 + (a - (S / 2 + G + T / 2)) / (T + g)));
+    const i = current + (dy < 0 ? -k : k);
+    return i >= 0 && i < n ? i : null;
+  }
+  $cfStage.addEventListener('pointerup', endDrag);
+  $cfStage.addEventListener('pointercancel', () => { if (py !== null) { py = null; $cfStage.classList.remove('dragging'); layoutCF(); } });
+  let wheelAcc = 0, wheelT = 0;
   $cfStage.addEventListener('wheel', e => {
-    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : 0;
-    if (Math.abs(d) < 4) return;
     e.preventDefault();
-    if (wheelLock) return;
-    moveCF(d > 0 ? 1 : -1); wheelLock = true; setTimeout(() => wheelLock = false, 110);
+    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (e.timeStamp - wheelT > 250) wheelAcc = 0;
+    wheelT = e.timeStamp; wheelAcc += d;
+    while (Math.abs(wheelAcc) >= 60) { moveCF(wheelAcc > 0 ? 1 : -1); wheelAcc -= Math.sign(wheelAcc) * 60; }
   }, { passive: false });
   $cfSlider.addEventListener('input', () => { current = +$cfSlider.value; layoutCF(); });
   document.addEventListener('keydown', e => {
@@ -1885,11 +2000,11 @@
       return;
     }
     if (view !== 'cf') return;
-    if (e.key === 'ArrowLeft') { moveCF(-1); e.preventDefault(); }
-    if (e.key === 'ArrowRight') { moveCF(1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { moveCF(-1); e.preventDefault(); }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { moveCF(1); e.preventDefault(); }
     if (e.key === 'Enter') { const it = filtered()[current]; if (it) openDetail(it.id, false, $cfStage.querySelector(`.cf-item[data-i="${current}"] .sleeve`)); }
   });
-  window.addEventListener('resize', () => { if (view === 'cf') layoutCF(); fitStage(); });
+  window.addEventListener('resize', () => { if (view === 'cf') { fitCF(); cfM = null; layoutCF(); } fitStage(); });
 
   /* ---------- Cliques gerais ---------- */
   $grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id, false, c.querySelector('.sleeve')); });
@@ -3180,7 +3295,6 @@
   finishGoogleRedirect();
   updateAcctBtn();
   if (fbConfig() && localStorage.getItem(SYNC_KEY)) loadFirebase().catch(setSyncError);
-  window.addEventListener('resize', queueDiscs);
   // Completa os discos salvos que ainda não têm as imagens; os demais vêm do aparelho
   if ([...collection, ...wishlist].map(pruneImages).some(Boolean)) saveLocal();
   [...collection, ...wishlist].filter(it => !isLegacy(it) && (it.images == null || it.imagesError || !it.tracklist)).slice(0, 12).forEach(it => enrich(it));
