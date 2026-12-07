@@ -48,6 +48,10 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   [hidden] { display: none !important; }
   html, body { background: var(--bg); color: var(--text); }
+  /* Rolagem suave em tudo que o app rola sozinho (voltar ao topo, listas, painéis) */
+  html, .sheet-body, .d-scroll, .menu-box { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html, .sheet-body, .d-scroll, .menu-box { scroll-behavior: auto; } }
+  .tb-search { display: none; }
   /* Sem zoom de pinça nem de toque duplo: só rolagem */
   html { overscroll-behavior-y: contain; touch-action: pan-x pan-y; }
   body {
@@ -293,7 +297,10 @@
   }
   .cf-stage.dragging .cf-item { transition: none; }
   .cf-item > * { opacity: var(--op, 1); }
-  .cf-item[data-side="b"] :is(.sleeve, .cf-back, .spine.bot), .cf-item[data-side="a"] :is(.sleeve, .cf-back, .spine.top) { visibility: hidden; }
+  .cf-item[data-side="b"] :is(.cf-back, .spine.bot), .cf-item[data-side="a"] :is(.cf-back, .spine.top) { visibility: hidden; }
+  /* Na pilha, a faixa de capa que aparece fica um pouco mais escura, dando profundidade */
+  .cf-item[data-side] .sleeve { filter: brightness(.78); box-shadow: 0 -2px 10px rgba(0,0,0,.35); }
+  .cf-item .sleeve { transition: box-shadow .4s, filter .4s; }
   .cf-item .sleeve { width: 100%; border-radius: 3px; transform: translateZ(calc(var(--T) / 2)); box-shadow: 0 14px 40px rgba(0,0,0,.55); transition: box-shadow .4s; }
   .cf-item:not(.on) .sleeve { box-shadow: none; }
   .cf-item .cf-back { position: absolute; inset: 0; border-radius: 3px; background: var(--c2, #1b1b1b); transform: translateZ(calc(var(--T) / -2)) rotateY(180deg); backface-visibility: hidden; }
@@ -318,6 +325,7 @@
   .cf-item:not(.on) .vinyl { visibility: hidden; transition: left .35s cubic-bezier(.4,0,.2,1), visibility 0s .35s; }
   body.cf-mode #app { padding-bottom: calc(var(--sab) + 4px); }
   .cf-stage.instant .cf-item, .cf-stage.instant .vinyl { transition: none !important; }
+  .cf-more { display: none; }
   .cf-pos { font-size: 12px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
 
   .slider { -webkit-appearance: none; appearance: none; display: block; width: 220px; max-width: 70%; height: 16px; margin: 4px auto 0; background: transparent; }
@@ -338,6 +346,7 @@
   .hint { text-align: center; font-size: 12px; color: var(--muted); margin-top: 14px; }
 
   .empty { text-align: center; color: var(--muted); padding: 70px 10px; font-size: 15px; line-height: 1.5; }
+
 
   /* ---------- Detalhe ---------- */
   .detail {
@@ -668,12 +677,75 @@
   @media (prefers-reduced-motion: reduce) {
     .spin, .door, .mover, .stage .vinyl, .cf-item, .detail { transition-duration: .01s !important; transition-delay: 0s !important; }
   }
+
+  /* =================== Computador (tela larga) =================== */
+  @media (min-width: 1024px) {
+    .tb-in { max-width: 1440px; height: 76px; padding: 0 48px; justify-content: flex-start; gap: 28px; }
+    .tb-title { position: static; opacity: 1 !important; font-size: 26px; letter-spacing: -0.6px; pointer-events: auto; }
+    .tb-in .lists { margin-top: 0; gap: 22px; }
+    .tb-in .lists button { font-size: 16px; }
+    .tb-search { display: flex; align-items: center; gap: 10px; margin-left: auto; width: 340px; height: 40px; padding: 0 14px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: 14px; text-align: left; transition: border-color .2s, background .2s; }
+    .tb-search:hover { border-color: color-mix(in srgb, var(--text) 25%, transparent); }
+    html.dark .tb-search { background: rgba(255,255,255,.08); border-color: transparent; }
+    .tb-actions { gap: 6px; }
+    #searchBtn { display: none; }
+    .icon-btn:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+    header.big h1 { display: none; }
+    header.big .lists { display: none; }
+    #app { max-width: 1440px; padding: 0 48px calc(var(--sab) + 64px); }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 30px 28px; margin-top: 18px; }
+    .grid.bare { gap: 28px 26px; margin-top: 18px; }
+    .card .t { font-size: 14px; }
+    .card:hover .art { transform: translateY(-3px); }
+    .card .art { transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+
+    /* Busca e painéis: janela centralizada em vez de tela cheia */
+    .sheet { inset: 64px auto auto calc(50% - 340px); width: 680px; height: min(760px, calc(100vh - 110px)); border-radius: 20px;
+      box-shadow: 0 0 0 100vmax rgba(0,0,0,.28), 0 30px 80px rgba(0,0,0,.3); overflow: hidden; }
+    .sheet-bar { padding: 16px 16px 10px 20px; }
+
+    /* Cover Flow: pilha à esquerda, informações à direita */
+    .cf { --S: min(46vh, 440px); --T: 18px; display: grid; grid-template-columns: minmax(0, 1fr) 460px; column-gap: 40px; align-items: center; }
+    .cf-stage { margin: 0; }
+    .cf-info { text-align: left; margin: 0; min-height: 0; }
+    .cf-info h2 { font-size: 48px; font-weight: 700; letter-spacing: -1.2px; line-height: 1.05; margin-top: 10px; }
+    .cf-info .a { font-size: 22px; margin-top: 6px; }
+    .cf-info .m { font-size: 14px; margin-top: 14px; }
+    .cf-info .cf-pos { order: -1; margin: 0; font-size: 13px; }
+    .cf-info { display: flex; flex-direction: column; }
+    .cf-more { display: block !important; margin-top: 30px; }
+    .cf-more .trk { border-top-color: color-mix(in srgb, var(--text) 9%, transparent); }
+    .cf-more .side { margin: 0; }
+    .cf-btns { display: flex; gap: 10px; margin-top: 28px; }
+    .cf-btns a, .cf-btns button { padding: 11px 18px; border-radius: 22px; font-size: 14px; font-weight: 600; text-decoration: none; }
+    .cf-btns .sp { background: #1ED760; color: #050505; }
+    .cf-btns .op { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+    .cf-btns a:hover, .cf-btns button:hover { filter: brightness(1.08); }
+
+    /* Tela do disco: capa grande à esquerda, informações e faixas à direita */
+    .d-wrap { max-width: 1320px; padding: 0 40px; display: grid; grid-template-columns: minmax(0, 1fr) 520px; column-gap: 64px; align-items: start; }
+    .d-nav { grid-column: 1 / -1; height: 72px; padding: 0; }
+    .d-nav .icon-btn { background: rgba(255,255,255,.1); }
+    .d-nav .icon-btn:hover { background: rgba(255,255,255,.18); }
+    .detail .stage { --S: min(38vw, 520px, 64vh); position: sticky; top: 24px; }
+    .d-side { padding-top: calc(min(38vw, 520px, 64vh) * .06); }
+    .d-label { width: auto; margin: 0; transform: none; }
+    .d-label h2 { font-size: 52px; font-weight: 700; letter-spacing: -1.4px; line-height: 1.05; }
+    .d-label .a { font-size: 22px; margin-top: 6px; }
+    .d-label .m { font-size: 14px; margin-top: 12px; }
+    .d-side .sec-head { padding: 34px 0 0; }
+    .d-side .side { margin: 6px 0 0; }
+    .d-side .credit { margin-left: 0; margin-right: 0; padding: 0; text-align: left; margin-top: 24px; }
+  }
+
 </style>
 </head>
 <body>
 <div class="topbar" id="topbar">
   <div class="tb-in">
     <div class="tb-title">Meus Vinis</div>
+    <button class="tb-search" id="deskSearch" aria-label="Buscar"><svg width="17" height="17" viewBox="0 0 19 19" fill="none" aria-hidden="true"><circle cx="8.2" cy="8.2" r="6.2" stroke="currentColor" stroke-width="1.7"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Álbum, artista ou código de barras</span></button>
     <div class="tb-actions">
       <button class="icon-btn" id="labelsBtn" aria-label="Mostrar informações dos discos" aria-pressed="false"><svg width="19" height="17" viewBox="0 0 19 17" fill="none" aria-hidden="true"><rect x="1" y="1" width="7.5" height="7.5" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M11.5 3h6.5M11.5 6.5h4.5M1 12h17M1 15.5h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
       <div class="icon-seg" id="viewToggle">
@@ -1606,6 +1678,12 @@
   function updateTitle() {
     titleRaf = 0;
     const y = window.scrollY;
+    if (isDesk()) {
+      $h1.style.transform = ''; $h1.style.visibility = '';
+      $topbar.classList.add('scrolled');
+      $topbar.style.setProperty('--tbp', Math.max(0, Math.min(1, y / 24)).toFixed(3));
+      return;
+    }
     const hr = $h1.getBoundingClientRect(), top0 = hr.top + y, left0 = hr.left - ($h1._dx || 0), h = $h1.offsetHeight;
     const t = $tbTitle.getBoundingClientRect();
     const s1 = parseFloat(getComputedStyle($tbTitle).fontSize) / parseFloat(getComputedStyle($h1).fontSize);
@@ -1666,6 +1744,63 @@
   // Android (app instalado): trava na vertical também pelo sistema, quando permitido
   try { screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait').catch(() => {}); } catch (e) {}
   ['#sheet', '#scanner', '#lightbox', '#detail'].forEach(sel => new MutationObserver(syncScrollLock).observe($(sel), { attributes: true, attributeFilter: ['hidden', 'class'] }));
+  // Computador: as abas Coleção/Desejos sobem para a barra, e a busca vira um campo fixo
+  const mqDesk = window.matchMedia('(min-width: 1024px)');
+  const isDesk = () => mqDesk.matches;
+  function applyDesk() {
+    const lists = $('#lists'), tbIn = $('.tb-in');
+    if (isDesk()) { if (lists.parentElement !== tbIn) $tbTitle.after(lists); }
+    else if (lists.parentElement === tbIn) $('header.big h1').after(lists);
+    document.documentElement.classList.toggle('desk', isDesk());
+    if (!isDesk()) $topbar.classList.remove('scrolled');
+    updateTitle();
+    if (view === 'cf') { fitCF(); cfM = null; layoutCF(); }
+  }
+  if (mqDesk.addEventListener) mqDesk.addEventListener('change', applyDesk);
+  $('#deskSearch').addEventListener('click', openSheet);
+  // No computador a busca e os painéis são janelas: clicar fora fecha
+  document.addEventListener('mousedown', e => {
+    if (!isDesk() || e.button !== 0) return;
+    let closed = false;
+    if (!$sheet.hidden && $scanner.hidden && !e.target.closest('#sheet, #deskSearch, #aSheet')) { closeSheet(); closed = true; }
+    for (const id of ['settings', 'acct', 'stats']) {
+      const el = document.getElementById(id);
+      if (el && !e.target.closest('#' + id + ', #aSheet, #toast, .menu') && !document.getElementById('aSheet')) {
+        ({ settings: closeSettings, acct: closeAccount, stats: closeStats })[id](); closed = true;
+      }
+    }
+    // O clique que fechou a janela não deve abrir o disco que estava atrás dela
+    if (closed) { swallowClick = true; setTimeout(() => swallowClick = false, 400); }
+  });
+  let swallowClick = false;
+  document.addEventListener('click', e => { if (swallowClick) { swallowClick = false; e.preventDefault(); e.stopPropagation(); } }, true);
+
+  /* Rolagem suave com a roda do mouse (no computador). Trackpad e toque já são suaves
+     por natureza e ficam com o comportamento do sistema. */
+  let wTarget = null, wRaf = 0;
+  window.addEventListener('wheel', e => {
+    if (!isDesk() || e.ctrlKey || e.defaultPrevented || document.documentElement.classList.contains('locked') || view === 'cf') return;
+    const mouse = e.deltaMode === 1 || (Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY) && e.deltaX === 0);
+    if (!mouse) { wTarget = null; return; }
+    // Deixa listas internas (painéis) rolarem sozinhas
+    for (let el = e.target; el && el !== document.body; el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) return;
+    }
+    e.preventDefault();
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+    wTarget = Math.max(0, Math.min(max, (wTarget ?? window.scrollY) + dy));
+    if (!wRaf) {
+      const step = () => {
+        const y = window.scrollY, d = wTarget - y;
+        if (wTarget === null || Math.abs(d) < .6) { if (wTarget !== null) window.scrollTo({ top: wTarget, behavior: 'instant' }); wTarget = null; wRaf = 0; return; }
+        window.scrollTo({ top: y + d * .16, behavior: 'instant' });
+        wRaf = requestAnimationFrame(step);
+      };
+      wRaf = requestAnimationFrame(step);
+    }
+  }, { passive: false });
+
   // Safari (iPhone) ignora o bloqueio de zoom da página: barra o gesto de pinça direto
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
   requestAnimationFrame(updateTitle);
@@ -1693,7 +1828,7 @@
   function fitCF() {
     const top = $cfStage.getBoundingClientRect().top + window.scrollY;
     const sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
-    $cfStage.style.setProperty('--stageH', Math.max(380, Math.round(window.innerHeight - top - 124 - sab)) + 'px');
+    $cfStage.style.setProperty('--stageH', Math.max(380, Math.round(window.innerHeight - top - (isDesk() ? 16 : 124) - sab)) + 'px');
     // Garante que a página não role no Cover Flow: o que sobrar sai da altura do palco
     const extra = document.documentElement.scrollHeight - window.innerHeight;
     if (extra > 0) $cfStage.style.setProperty('--stageH', Math.max(380, $cfStage.clientHeight - extra) + 'px');
@@ -1712,20 +1847,25 @@
     if (pos === undefined) pos = cfPos = current;
     if (!cfM || cfEls.length !== list.length || !cfEls[0]?.isConnected) measureCF();
     const { S, T, G, g, H } = cfM;
-    const reach = Math.ceil((H - S / 2) / (T + g)) + 2;   // quantas lombadas cabem de cada lado
+    // Pilha inclinada, como discos numa caixa de loja ou sebo: cada disco deitado
+    // em ângulo mostra a lombada e uma faixa da capa; o vizinho cobre o resto.
+    const ANG = 68 * Math.PI / 180, STEP = T + 13, LIFT = S / 2 * Math.cos(ANG), DEPTH = S / 2 * Math.sin(ANG);
+    const reach = Math.ceil((H - S / 2) / STEP) + 2;   // quantos discos cabem de cada lado
     cfEls.forEach((el, i) => {
       const d = i - pos, a = Math.abs(d);
       if (a > reach + 1) { if (el._vis !== 0) { el._vis = 0; el.style.visibility = 'hidden'; } return; }
       const s = d < 0 ? -1 : 1, k = Math.min(a, 1);
-      const y = a <= 1 ? s * a * (S / 2 + G + T / 2) : s * (S / 2 + G + T / 2 + (a - 1) * (T + g));
+      const y = a <= 1 ? s * a * (S / 2 + G + T / 2) : s * (S / 2 + G + T / 2 + (a - 1) * STEP);
       // Some aos poucos perto das bordas do palco
       const edge = H - Math.abs(y), op = a <= 1 ? 1 : Math.max(0, Math.min(1, edge / (T * 2.2)));
-      const tf = `translate3d(0,${y.toFixed(1)}px,${(-S / 2 * k).toFixed(1)}px) rotateX(${(-s * 90 * k).toFixed(2)}deg)`;
+      // a caixa gira em torno do centro: desloca para a lombada ficar na posição calculada
+      const tf = `translate3d(0,${(y + s * LIFT * k).toFixed(1)}px,${(-DEPTH * k).toFixed(1)}px) rotateX(${(-s * 68 * k).toFixed(2)}deg)`;
       if (el._tf !== tf) { el._tf = tf; el.style.transform = tf; }
       // (opacidade direto na caixa achataria o 3D; vai para as faces)
       const o = op.toFixed(2); if (el._op !== o) { el._op = o; el.style.setProperty('--op', o); }
       if (el._vis !== 1) { el._vis = 1; el.style.visibility = ''; }
-      const z = 1000 - Math.round(a * 10); if (el._z !== z) { el._z = z; el.style.zIndex = z; }
+      // O disco em destaque fica na frente; nos outros, o mais afastado cobre o vizinho (como na caixa)
+      const z = a < .5 ? 2000 - Math.round(a * 10) : 500 + Math.round(a * 10); if (el._z !== z) { el._z = z; el.style.zIndex = z; }
       const on = i === current && a < .5; if (el._on !== on) { el._on = on; el.classList.toggle('on', on); }
       // Deitada de vez: só a lombada virada para a tela precisa existir
       const side = a >= .999 ? (s > 0 ? 'b' : 'a') : ''; if (el._side !== side) { el._side = side; el.dataset.side = side; }
@@ -1737,8 +1877,21 @@
       <h2>${esc(it.title)}</h2>
       <div class="a">${esc(it.artist)}</div>
       <div class="m">${esc(fullMeta(it))}</div>
-      ${list.length > 1 ? `<div class="cf-pos">${current + 1} de ${list.length}</div>` : ''}`;
+      ${list.length > 1 ? `<div class="cf-pos">${current + 1} de ${list.length}</div>` : ''}
+      <div class="cf-more">${cfSideA(it)}
+        <div class="cf-btns"><a class="sp" href="${esc(spotifyUrl(it))}" target="_blank" rel="noopener">Ouvir no Spotify</a><button class="op" data-detail>Abrir disco</button></div>
+      </div>`;
     if ($cfInfo._h !== html) { $cfInfo._h = html; $cfInfo.innerHTML = html; }
+  }
+
+  // Primeiro lado do disco (até 6 faixas) para o painel do Cover Flow no computador
+  function cfSideA(it) {
+    const tl = (it.tracklist || []).flatMap(m => m.tracks || []);
+    if (!tl.length) return '';
+    const m0 = /^([A-Z])\d*$/.exec(tl[0].n || ''), letter = m0 ? m0[1] : null;
+    const side = (letter ? tl.filter(t => (t.n || '').startsWith(letter)) : tl).slice(0, 6);
+    return `<div class="side"><div class="side-h">${letter ? 'Lado ' + letter : 'Faixas'}</div>${side.map(t =>
+      `<div class="trk"><span class="n">${esc(t.n)}</span><span class="tt">${esc(t.t)}</span><span class="d">${fmtLen(t.l)}</span></div>`).join('')}</div>`;
   }
 
   /* Cor da lombada: tirada da própria capa (média dos pixels, puxando para as cores mais vivas).
@@ -1874,7 +2027,7 @@
     const t0 = performance.now();
     const follow = now => {
       const dy = anchor.getBoundingClientRect().top - y0;
-      if (Math.abs(dy) > .5) window.scrollBy(0, dy);
+      if (Math.abs(dy) > .5) window.scrollBy({ top: dy, behavior: 'instant' });
       if (now - t0 < 520) requestAnimationFrame(follow);
     };
     requestAnimationFrame(follow);
@@ -1965,10 +2118,10 @@
   function cfIndexAt(clientY) {
     const r = $cfStage.getBoundingClientRect(), n = filtered().length;
     const S = $cfStage.querySelector('.cf-item')?.offsetWidth || 280;
-    const T = parseFloat(getComputedStyle($('#cf')).getPropertyValue('--T')) || 15, G = 16, g = 2;
+    const T = parseFloat(getComputedStyle($('#cf')).getPropertyValue('--T')) || 15, G = 16, STEP = T + 13;
     const dy = clientY - (r.top + r.height / 2), a = Math.abs(dy);
     if (a <= S / 2 + G / 2) return current;
-    const k = Math.max(1, Math.round(1 + (a - (S / 2 + G + T / 2)) / (T + g)));
+    const k = Math.max(1, Math.round(1 + (a - (S / 2 + G + T / 2)) / STEP));
     const i = current + (dy < 0 ? -k : k);
     return i >= 0 && i < n ? i : null;
   }
@@ -1984,6 +2137,7 @@
   }, { passive: false });
   $cfSlider.addEventListener('input', () => { current = +$cfSlider.value; layoutCF(); });
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$sheet.hidden && $scanner.hidden) { e.preventDefault(); closeSheet(); return; }
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
     const sheetA = document.getElementById('aSheet');
     if (sheetA) { if (e.key === 'Escape') sheetA.remove(); return; }
@@ -2009,6 +2163,7 @@
   /* ---------- Cliques gerais ---------- */
   $grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id, false, c.querySelector('.sleeve')); });
   $cfInfo.addEventListener('click', e => {
+    if (e.target.closest('[data-detail]')) { const it = filtered()[current]; if (it) openDetail(it.id, false, $cfStage.querySelector(`.cf-item[data-i="${current}"] .sleeve`)); return; }
     const o = e.target.closest('[data-open]'); if (o) openDetail(o.dataset.open, true, $cfStage.querySelector(`.cf-item[data-i="${current}"] .sleeve`));
     const r = e.target.closest('[data-remove]'); if (r) removeAlbum(r.dataset.remove);
   });
@@ -2995,6 +3150,7 @@
         <button class="icon-btn" id="dMore" aria-label="Mais opções"><svg width="20" height="4" viewBox="0 0 20 4" fill="currentColor"><circle cx="2" cy="2" r="2"/><circle cx="10" cy="2" r="2"/><circle cx="18" cy="2" r="2"/></svg></button>
       </div>
       ${stageHTML(it, g)}
+      <div class="d-side">
       <div class="d-label">
         <h2>${esc(it.title)}</h2>
         <div class="a">${esc(it.artist)}</div>
@@ -3003,6 +3159,7 @@
       </div>
       ${tracksHTML(it)}
       ${it.dg ? '<p class="credit">Dados e imagens do Discogs</p>' : hasRealImages ? '<p class="credit">Imagens do Cover Art Archive (MusicBrainz)</p>' : ''}
+      </div>
     </div></div>`;
     bindStage();
     fitStage();
@@ -3290,6 +3447,7 @@
   /* ---------- Início ---------- */
   $onlyVinyl.classList.toggle('on', onlyVinyl);
   setLabels(showLabels);
+  applyDesk();
   setView(view);
   protectStorage();
   finishGoogleRedirect();
