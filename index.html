@@ -1791,43 +1791,12 @@
   let swallowClick = false;
   document.addEventListener('click', e => { if (swallowClick) { swallowClick = false; e.preventDefault(); e.stopPropagation(); } }, true);
 
-  /* Rolagem suave com a roda do mouse (no computador). Trackpad e toque já são suaves
-     por natureza e ficam com o comportamento do sistema. */
   // Rola na hora, ignorando o scroll-behavior suave do CSS (a opção behavior:'instant' não existe em todo Safari)
   function jumpTo(y) {
     const h = document.documentElement, prev = h.style.scrollBehavior;
     h.style.scrollBehavior = 'auto'; window.scrollTo(0, y); h.style.scrollBehavior = prev;
   }
-  let wTarget = null, wRaf = 0, wStuck = 0, wheelBroken = false;
-  window.addEventListener('wheel', e => {
-    if (wheelBroken || !isDesk() || e.ctrlKey || e.defaultPrevented || document.documentElement.classList.contains('locked') || view === 'cf') return;
-    const mouse = e.deltaMode === 1 || (Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY) && e.deltaX === 0);
-    if (!mouse) { wTarget = null; return; }
-    // Deixa listas internas (painéis) rolarem sozinhas
-    for (let el = e.target; el && el !== document.body; el = el.parentElement) {
-      if (el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) return;
-    }
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    // Rede de segurança: se este navegador não conseguir rolar por código, devolve a rolagem normal
-    const y0 = window.scrollY, probe = Math.max(0, Math.min(max, y0 + Math.sign(e.deltaY)));
-    try { jumpTo(probe); } catch (err) { wheelBroken = true; return; }
-    if (probe !== y0 && window.scrollY === y0) { wheelBroken = true; return; }
-    e.preventDefault();
-    const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
-    wTarget = Math.max(0, Math.min(max, (wTarget ?? window.scrollY) + dy)); wStuck = 0;
-    if (!wRaf) {
-      const step = () => {
-        const y = window.scrollY, d = wTarget - y;
-        if (wTarget === null || Math.abs(d) < .6) { if (wTarget !== null) jumpTo(wTarget); wTarget = null; wRaf = 0; return; }
-        const before = window.scrollY;
-        jumpTo(y + d * .16);
-        // Se a página não andou (ex.: chegou ao fim), para em vez de travar
-        if (Math.abs(window.scrollY - before) < .1 && Math.abs(d) > 1 && Math.abs(window.scrollY - wTarget) > 1 && wStuck++ > 3) { wTarget = null; wRaf = 0; return; }
-        wRaf = requestAnimationFrame(step);
-      };
-      wRaf = requestAnimationFrame(step);
-    }
-  }, { passive: false });
+  // A roda do mouse fica com a rolagem do próprio navegador (já suave no Chrome, Safari e Edge)
 
   // Safari (iPhone) ignora o bloqueio de zoom da página: barra o gesto de pinça direto
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));

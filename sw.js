@@ -1,5 +1,5 @@
 // Meus Vinis: cache local de imagens, dados e do próprio app
-const VERSAO = 'v42';
+const VERSAO = 'v43';
 const APP = 'app-' + VERSAO;
 const IMAGENS = 'imagens-v1';
 const DADOS = 'dados-v1';
@@ -29,6 +29,8 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
 
   // O próprio app: abre do cache na hora e atualiza em segundo plano
+  // A página do app: sempre a versão mais nova quando há internet (até 3,5 s); sem rede, a guardada
+  if (url.origin === self.location.origin && (req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname))) { e.respondWith(networkFirst(req, APP)); return; }
   if (url.origin === self.location.origin) { e.respondWith(staleWhileRevalidate(req, APP)); return; }
 
   const host = url.hostname;
@@ -94,6 +96,17 @@ async function cacheWithTTL(req, nome, ttl) {
   } catch (err) {
     if (hit) return hit; // sem internet: usa o que já tem, mesmo vencido
     throw err;
+  }
+}
+
+async function networkFirst(req, nome) {
+  const cache = await caches.open(nome);
+  try {
+    const res = await Promise.race([fetch(req), new Promise((_, rej) => setTimeout(() => rej(new Error('lento')), 3500))]);
+    if (res.ok) cache.put(req, res.clone()).catch(() => {});
+    return res;
+  } catch (e) {
+    return (await cache.match(req, { ignoreSearch: true })) || (await cache.match('./index.html')) || fetch(req);
   }
 }
 
