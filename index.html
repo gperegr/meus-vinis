@@ -204,7 +204,7 @@
   .card .art { --out: 0; }
   .card .vinyl {
     width: 75.86%; top: 2.7%;
-    left: calc(7% + var(--out) * 12% + var(--i) * 6.9% * (.35 + var(--out) * .65));
+    left: calc(7% + var(--out) * 12% + var(--i) * 6.9% * var(--k3, 1) * (.35 + var(--out) * .65));
     transition: left .45s cubic-bezier(.2,.8,.2,1);
   }
   .card .vinyl.small { width: 50%; top: 15%; left: calc(26% + var(--out) * 10% + var(--i) * 6.9% * var(--out)); }
@@ -232,7 +232,7 @@
   /* Só a capa em destaque mostra o disco; ao sair de foco ele entra de volta na capa */
   .cf-item .vinyl { width: 93.3%; top: 3.3%; left: calc(3% + var(--i) * 1%); transition: left .35s cubic-bezier(.4,0,.2,1); }
   .cf-item .vinyl.small { width: 60%; top: 20%; left: 20%; }
-  .cf-item.on .vinyl { left: calc(17.8% + var(--i) * 8.9%); transition: left .6s cubic-bezier(.2,.8,.2,1) .35s; }
+  .cf-item.on .vinyl { left: calc(17.8% + var(--i) * 8.9% * var(--k3, 1)); transition: left .6s cubic-bezier(.2,.8,.2,1) .35s; }
   .cf-item.on .vinyl.small { left: calc(36% + var(--i) * 8.9%); }
   .cf-stage.instant .cf-item, .cf-stage.instant .vinyl { transition: none !important; }
 
@@ -430,7 +430,13 @@
     transform: translateZ(calc(var(--i) * -0.6px)); top: calc(var(--S) * var(--cy)); width: calc(var(--S) * var(--w));
     transition: left .75s cubic-bezier(.3,.7,.2,1), top .75s cubic-bezier(.3,.7,.2,1);
   }
-  .stage.is-open .vinyl { left: calc(var(--S) * var(--ox)); top: calc(var(--S) * var(--oy)); transition-delay: .5s; }
+  .stage.is-open .vinyl { left: calc(var(--S) * var(--ox)); top: calc(var(--S) * var(--oy)); width: calc(var(--S) * var(--wo)); transition-delay: .5s; }
+  .stage .vinyl { transition-property: left, top, width; }
+  /* Vários discos sem arte interna: os discos saem da capa em leque */
+  .stage.is-out .mover { transform: translateX(var(--outx, 0px)) translateY(calc(var(--S) * -.08)) scale(var(--kout, 1)); }
+  .stage.is-out .vinyl { left: calc(var(--S) * var(--px)); top: calc(var(--S) * var(--py)); transform: translateZ(calc(var(--i) * 0.6px)); }
+  .stage.is-out .vinyl:nth-last-child(n) { transition-delay: calc(var(--i) * .08s); }
+  .stage.is-out .vinyl .label { animation: labelSpin 1.8s linear infinite; animation-delay: .8s; }
   .spin {
     position: absolute; inset: 0; z-index: 2; transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
     transform: rotateY(var(--ry)); transition: transform .75s cubic-bezier(.3,.7,.2,1);
@@ -1140,20 +1146,16 @@
     if (c === 'smoke') return '--g1:rgba(90,90,90,.75);--g2:rgba(60,60,60,.65);';
     return `--g1:${c};--g2:${shade(c, .78)};`;
   }
-  // Selo: usa a foto do disco quando existir (Cover Art Archive, tipo Medium); senão, a capa
-  function labelStyle(it, i) {
-    const meds = (it.images || []).filter(x => x.types.includes('Medium'));
-    const m = meds[i] || meds[0];
-    if (!m) return `background-image:url('${cssUrl(it.cover)}')`;
-    const closeUp = /label|selo|etiqueta|centre|center/i.test(m.comment);
-    return `background-image:url('${cssUrl(m.mid)}');background-size:${closeUp ? 'cover' : '290%'}`;
-  }
+  // Centro do disco: a própria capa
+  const labelStyle = it => `background-image:url('${cssUrl(it.cover)}')`;
   function vinylHTML(it, i, small, vars = '') {
-    return `<div class="vinyl${small ? ' small' : ''}" style="--i:${i};z-index:${9 - i};${vinylVars(it)}${vars}"><span class="label" style="${labelStyle(it, i)}"></span></div>`;
+    return `<div class="vinyl${small ? ' small' : ''}" style="--i:${i};z-index:${9 - i};${vinylVars(it)}${vars}"><span class="label" style="${labelStyle(it)}"></span></div>`;
   }
   function discsHTML(it, max) {
     if (inWish(it)) return ''; // na lista de desejos o disco ainda não está na prateleira
-    return discList(it).slice(0, max).map((d, i) => vinylHTML(it, i, d.small)).reverse().join('');
+    const ds = discList(it).slice(0, max);
+    const k3 = ds.length > 2 ? .62 : 1;
+    return ds.map((d, i) => vinylHTML(it, i, d.small, `--k3:${k3};`)).reverse().join('');
   }
 
   /* ---------- Render ---------- */
@@ -1207,7 +1209,7 @@
     $grid.classList.toggle('bare', !showLabels);
     const card = it => `
       <button class="card" data-id="${esc(it.id)}">
-        <div class="art">${discsHTML(it, 2)}${sleeveHTML(it)}</div>
+        <div class="art">${discsHTML(it, 3)}${sleeveHTML(it)}</div>
         <div class="t">${esc(it.title)}</div>
         <div class="a">${esc(it.artist)}</div>
         <div class="m">${esc(shortMeta(it))}</div>
@@ -1245,7 +1247,7 @@
   function renderCF(list) {
     current = Math.max(0, Math.min(list.length - 1, current));
     $cfStage.innerHTML = list.map((it, i) => `
-      <div class="cf-item${i === current ? ' on' : ''}" data-i="${i}">${discsHTML(it, 2)}${sleeveHTML(it)}</div>`).join('');
+      <div class="cf-item${i === current ? ' on' : ''}" data-i="${i}">${discsHTML(it, 3)}${sleeveHTML(it)}</div>`).join('');
     $cfSlider.max = list.length - 1;
     // Redesenho sem animação: cada capa e disco já nasce no lugar
     $cfStage.classList.add('instant');
@@ -1282,9 +1284,9 @@
     if (!it.images || !it.images.length) return '';
     const g = groups(it);
     if (g.open.length) return 'Abrir capa';
-    if (g.back.length && g.inserts.length) return 'Verso e encartes';
+
     if (g.back.length) return 'Ver verso';
-    if (g.inserts.length) return 'Encartes';
+
     return '';
   }
 
@@ -1605,11 +1607,11 @@
     it.tracks = it.tracklist[0].tracks.length || it.tracks;
     if (!it.genre) it.genre = (j.styles || [])[0] || (j.genres || [])[0] || '';
     it.disambiguation = (j.formats || []).map(f => [f.text, ...(f.descriptions || [])].filter(Boolean).join(' ')).join(' ');
-    const imgs = j.images || [];
+    const imgs = (j.images || []).slice(0, 2);
     if (imgs.length) {
       it.images = imgs.map((x, k) => ({
         id: 'dg' + k, comment: '',
-        types: x.type === 'primary' ? ['Front'] : k === 1 ? ['Back'] : ['Other'],
+        types: x.type === 'primary' ? ['Front'] : ['Back'],
         front: x.type === 'primary', back: x.type !== 'primary' && k === 1,
         large: x.uri, mid: x.uri, small: x.uri150 || x.uri
       }));
@@ -2077,6 +2079,7 @@
       if (fr) it.cover = fr.mid;
       else if (it.coverFallback) it.cover = it.coverFallback;
       await detectWide(it);
+      pruneImages(it);
     } catch (e) {
       it.imagesError = true;
     }
@@ -2106,8 +2109,7 @@
   }
   function warmItem(it) {
     const g = groups(it);
-    warm([it.cover, ...g.front.map(x => x.large), ...g.back.map(x => x.large), ...g.open.map(x => x.large),
-          ...[...g.inserts, ...g.media, ...g.other].map(x => x.small)]);
+    warm([it.cover, ...g.front.map(x => x.large), ...g.back.map(x => x.large), ...g.open.map(x => x.large)]);
   }
 
   // Imagens bem largas (proporção maior que 1,55) costumam ser a capa aberta
@@ -2130,25 +2132,34 @@
     'Matrix/Runout': 'Matriz', Top: 'Topo', Bottom: 'Base', Panel: 'Painel', Other: 'Outro' };
 
   function groups(it) {
-    const g = { front: [], back: [], open: [], inserts: [], media: [], other: [] };
+    const g = { front: [], back: [], open: [] };
     const wide = new Set(it.wideIds || []);
     for (const x of it.images || []) {
       const t = x.types;
       if (x.front || t.includes('Front')) g.front.push(x);
       else if (x.back || t.includes('Back')) g.back.push(x);
-      else if (t.includes('Medium')) g.media.push(x);
+      else if (t.includes('Medium')) continue;
       else if (wide.has(x.id) || (GATEFOLD.test(x.comment) && !/inner sleeve/i.test(x.comment))) g.open.push(x);
-      else if (!t.length || t.some(y => ['Booklet', 'Liner', 'Poster', 'Tray', 'Sticker', 'Track', 'Obi', 'Other', 'Panel'].includes(y))) g.inserts.push(x);
-      else g.other.push(x);
+      // encartes, rótulos e demais imagens não são usados
     }
     if (!g.front.length && it.cover) g.front.push({ id: 'cover', types: ['Front'], comment: '', large: it.cover, mid: it.cover, small: it.cover });
     return g;
   }
   const typeLabel = x => TYPE_PT[x?.types?.[0]] || 'Imagem';
+  // Mantém só frente, verso e capa aberta; o resto não é baixado nem guardado
+  function pruneImages(it) {
+    if (!Array.isArray(it.images)) return false;
+    const g = groups(it);
+    const keep = new Set([...g.front, ...g.back, ...g.open]);
+    const before = it.images.length;
+    it.images = it.images.filter(x => keep.has(x));
+    if (it.wideIds) it.wideIds = it.wideIds.filter(id => it.images.some(x => x.id === id));
+    return it.images.length !== before;
+  }
 
   /* ---------- Tela de detalhe ---------- */
   let dItem = null, dFlat = [], dInfo = null;
-  let ry = 0, isOpen = false;
+  let ry = 0, isOpen = false, isOut = false;
 
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let flySrc = null;
@@ -2169,7 +2180,7 @@
   function openDetail(id, showBack, srcEl) {
     dItem = findItem(id);
     if (!dItem) return;
-    ry = 0; isOpen = false;
+    ry = 0; isOpen = false; isOut = false;
     flySrc = srcEl || null;
     renderDetail();
     $detail.classList.add('open');
@@ -2231,17 +2242,22 @@
         inR = `background-image:url('${cssUrl(b.large)}')`;
       }
     }
-    // Posição de cada disco: fechada (--cx/--cy), com o verso à mostra (--bx) e aberta (--ox/--oy)
-    const vin = discs.slice(0, 3).map((d, i) => {
+    // Posição de cada disco em cada estado (em frações do tamanho da capa):
+    // fechada (--cx/--cy), verso à mostra (--bx), capa aberta (--ox/--oy/--wo) e discos puxados para fora (--px/--py)
+    const ds = discs.slice(0, 4), m = ds.length;
+    const step = m > 2 ? .055 : .08;
+    const wo = m <= 2 ? .86 : m === 3 ? .6 : .46;
+    const vin = ds.map((d, i) => {
       const w = d.small ? .6 : .92;
-      const cx = d.small ? .45 + .08 * i : .18 + .08 * i, cy = d.small ? .2 : .04;
-      const bx = d.small ? -.05 - .08 * i : -.1 - .08 * i;
-      let ox = d.small ? .2 : .04, oy = d.small ? .2 : .04;
-      const big = discs.slice(0, 3).filter(x => !x.small);
-      const bi = big.indexOf(d);
-      if (!d.small && bi === 0) { ox = discs.filter(x => !x.small).length > 1 ? -.96 : .04; oy = -.42; }
-      if (!d.small && bi === 1) { ox = .04; oy = -.42; }
-      return vinylHTML(it, i, d.small, `--w:${w};--cx:${cx};--cy:${cy};--bx:${bx};--ox:${ox};--oy:${oy}`);
+      const cx = d.small ? .45 + step * i : .18 + step * i, cy = d.small ? .2 : .04;
+      const bx = d.small ? -.05 - step * i : -.1 - step * i;
+      // aberta: os discos se distribuem em cima dos dois painéis internos
+      const center = m === 1 ? .5 : m === 2 ? (i === 0 ? -.5 : .5) : -1 + (2 / m) * (i + .5);
+      const dw = d.small ? wo * .7 : wo;
+      const ox = center - dw / 2, oy = -dw * .48;
+      // para fora (álbum com vários discos e sem arte interna): leque à direita da capa
+      const px = .5 + i * .42, py = d.small ? .2 : .04;
+      return vinylHTML(it, i, d.small, `--w:${w};--cx:${cx};--cy:${cy};--bx:${bx};--ox:${ox.toFixed(3)};--oy:${oy.toFixed(3)};--wo:${dw};--px:${px};--py:${py}`);
     }).reverse().join('');
     const ph = `style="--h:${hue(it.title)}" data-ini="${esc(initials(it.title))}"`;
     const frontSrc = front.id === 'cover' ? it.cover : front.large;
@@ -2298,20 +2314,13 @@
   function renderDetail(keepState) {
     const it = dItem; if (!it) return;
     const g = groups(it);
-    dInfo = { hasBack: g.back.length > 0, hasOpen: g.open.length > 0 };
-    if (!keepState) { ry = 0; isOpen = false; }
+    const nd = inWish(it) ? 0 : Math.min(discList(it).length, 4);
+    dInfo = { hasBack: g.back.length > 0, hasOpen: g.open.length > 0, multi: nd >= 2, discs: nd };
+    if (!keepState) { ry = 0; isOpen = false; isOut = false; }
     if (!dInfo.hasOpen) isOpen = false;
-    dFlat = [...g.front, ...g.back, ...g.open, ...g.inserts, ...g.media, ...g.other];
+    if (!dInfo.multi || dInfo.hasOpen) isOut = false;
+    dFlat = [...g.front, ...g.back, ...g.open];
 
-    // Só o que existe de verdade: encartes, fotos dos discos e outras imagens
-    const extras = [...g.inserts, ...g.media, ...g.other];
-    const thumbs = extras.map(x => {
-      const k = dFlat.indexOf(x);
-      const many = g.inserts.length > 1 && g.inserts.includes(x);
-      const label = x.comment || (many ? typeLabel(x) + ' ' + (g.inserts.indexOf(x) + 1) : typeLabel(x));
-      return `<button class="thumb" data-k="${k}"><div class="tb"><img src="${esc(x.small)}" alt="" loading="lazy" onerror="this.closest('.thumb').remove()"></div><span>${esc(label)}</span></button>`;
-    });
-    const secTitle = g.inserts.length && (g.media.length || g.other.length) ? 'Encartes e mídia' : g.inserts.length ? 'Encartes' : 'Mídia';
     const hasRealImages = (it.images || []).length > 0;
 
     const meta = [fullMeta(it), countryName(it.country), it.label].filter(Boolean).join(' · ');
@@ -2330,8 +2339,6 @@
         ${inWish(it) ? '<div class="p">Na sua lista de desejos</div>' : playedText(it) ? `<div class="p">${esc(playedText(it))}</div>` : ''}
       </div>
       ${tracksHTML(it)}
-      ${thumbs.length ? `<div class="sec-head"><b>${secTitle}</b><span>${thumbs.length} ${thumbs.length === 1 ? 'item' : 'itens'}</span></div>
-      <div class="strip" id="dStrip">${thumbs.join('')}</div>` : ''}
       ${it.dg ? '<p class="credit">Dados e imagens do Discogs</p>' : hasRealImages ? '<p class="credit">Imagens do Cover Art Archive (MusicBrainz)</p>' : ''}
     </div></div>`;
     bindStage();
@@ -2341,9 +2348,15 @@
 
   function fitStage() {
     const st = $detail.querySelector('#dStage'); if (!st) return;
-    const S = st.querySelector('.mover').offsetWidth;
-    const k = Math.min(1, (st.clientWidth - 28) / (2 * S));
+    const S = st.querySelector('.mover').offsetWidth, W = st.clientWidth;
+    const k = Math.min(1, (W - 28) / (2 * S));
     st.style.setProperty('--k', k.toFixed(3));
+    // discos para fora: cabe a capa + o leque, centralizado
+    const n = dInfo?.discs || 1;
+    const span = .5 + .42 * (n - 1) + .92;
+    const ko = Math.min(1, (W - 28) / (span * S));
+    st.style.setProperty('--kout', ko.toFixed(3));
+    st.style.setProperty('--outx', (S / 2 - span * S * ko / 2).toFixed(1) + 'px');
   }
 
   const showingBack = () => Math.round(ry / 180) % 2 !== 0;
@@ -2352,13 +2365,15 @@
     if (instant) st.classList.add('dragging');
     st.style.setProperty('--ry', ry + 'deg');
     st.classList.toggle('is-open', isOpen);
-    st.classList.toggle('is-back', showingBack() && !isOpen);
+    st.classList.toggle('is-out', isOut);
+    st.classList.toggle('is-back', showingBack() && !isOpen && !isOut);
     if (instant) requestAnimationFrame(() => requestAnimationFrame(() => st.classList.remove('dragging')));
-    const interactive = dInfo.hasBack || dInfo.hasOpen;
+    const interactive = dInfo.hasBack || dInfo.hasOpen || dInfo.multi;
     st.classList.toggle('static', !interactive);
     st.setAttribute('aria-label', !interactive ? 'Capa do disco'
-      : isOpen ? 'Capa aberta. Toque para fechar' : showingBack() ? 'Verso. Toque para voltar à frente'
-      : dInfo.hasOpen ? 'Capa. Toque para abrir' : 'Capa. Toque para ver o verso');
+      : isOpen ? 'Capa aberta. Toque para fechar' : isOut ? 'Discos para fora. Toque para guardar'
+      : showingBack() ? 'Verso. Toque para voltar à frente'
+      : dInfo.hasOpen ? 'Capa. Toque para abrir' : dInfo.multi ? 'Capa. Toque para tirar os discos' : 'Capa. Toque para ver o verso');
   }
   function spinTo(deg) { ry = deg; applyStage(); }
   function spinBy(delta) {
@@ -2373,9 +2388,14 @@
   function heroTap() {
     if (!dInfo) return;
     if (isOpen) { isOpen = false; applyStage(); return; }
+    if (isOut) { isOut = false; applyStage(); return; }
     if (dInfo.hasOpen) {
       if (showingBack()) { ry = Math.round(ry / 360) * 360; applyStage(); return; }
       isOpen = true; applyStage(); return;
+    }
+    if (dInfo.multi) {
+      if (showingBack()) { ry = Math.round(ry / 360) * 360; applyStage(); return; }
+      isOut = true; applyStage(); return;
     }
     if (dInfo.hasBack) { ry += showingBack() ? -180 : 180; applyStage(); }
   }
@@ -2386,7 +2406,7 @@
     let sx = null, sy = null, start = 0, dragging = false;
     st.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; start = ry; dragging = false; });
     st.addEventListener('pointermove', e => {
-      if (sx === null || isOpen || !dInfo.hasBack) return;
+      if (sx === null || isOpen || isOut || !dInfo.hasBack) return;
       const dx = e.clientX - sx, dy = e.clientY - sy;
       if (!dragging && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { dragging = true; st.classList.add('dragging'); try { st.setPointerCapture(e.pointerId); } catch (_) {} }
       if (dragging) {
@@ -2438,7 +2458,7 @@
     if (w) items.push({ act: 'buy', label: 'Comprei · mover para a coleção', cls: 'strong' });
     else items.push({ act: 'played', label: 'Marcar como ouvido agora' });
     items.push({ act: 'spotify', label: 'Abrir no Spotify', href: spotifyUrl(it) });
-    if (real) items.push({ act: 'full', label: 'Ver imagens em tela cheia' });
+    if (real) items.push({ act: 'full', label: 'Ver capas em tela cheia' });
     items.push({ act: 'remove', label: w ? 'Remover dos desejos' : 'Remover da coleção', cls: 'danger' });
     actionSheet([{ items }, { items: [{ act: 'cancel', label: 'Cancelar', cls: 'strong' }] }], act => {
       if (act === 'full') openLightbox(0);
@@ -2526,7 +2546,7 @@
   const NUDGE_KEY = 'catalogo-vinis-respiro';
   function nudge() {
     const st = $detail.querySelector('#dStage');
-    if (!st || !dInfo || isOpen || ry) return;
+    if (!st || !dInfo || isOpen || isOut || ry) return;
     const n = +(localStorage.getItem(NUDGE_KEY) || 0);
     if (n >= 5) return;
     const cls = dInfo.hasOpen ? 'nudge-open' : dInfo.hasBack ? 'nudge-spin' : '';
@@ -2578,6 +2598,7 @@
   if (fbConfig() && localStorage.getItem(SYNC_KEY)) loadFirebase().catch(setSyncError);
   window.addEventListener('resize', queueDiscs);
   // Completa os discos salvos que ainda não têm as imagens; os demais vêm do aparelho
+  if ([...collection, ...wishlist].map(pruneImages).some(Boolean)) saveLocal();
   [...collection, ...wishlist].filter(it => !isLegacy(it) && (it.images == null || it.imagesError || !it.tracklist)).slice(0, 12).forEach(it => enrich(it));
 })();
 </script>

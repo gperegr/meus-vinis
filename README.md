@@ -8,7 +8,8 @@ Catálogo pessoal de discos de vinil, feito para o iPhone em tela cheia.
 - Tela do disco com capa grande, texto pequeno e ações (Spotify, tela cheia, remover) no menu de três pontinhos
 - Fonte [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) (SIL OFL 1.1), incluída em `fonts/`
 - Capa em 3D na tela de detalhe: toque para abrir a capa dupla (os discos saem dos bolsos) ou para girar até o verso; arraste para o lado para girar
-- Faixa com encartes e mídia, com visualização em tela cheia
+- Só capas: frente, verso e capa aberta (encartes, fotos dos discos e rótulos não são baixados nem guardados)
+- Álbuns com vários discos: até 3 discos visíveis na grade e no Cover Flow; na capa aberta os discos se distribuem sobre os painéis; sem arte interna, tocar na capa tira os discos em leque
 - Busca no MusicBrainz aceitando álbum e artista misturados, em qualquer ordem, com os resultados agrupados por álbum e as edições abaixo de cada um; filtro "Só vinil"
 - Leitor de código de barras pela câmera (EAN/UPC), com [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT) incluído em `scanner/` e [ZXing](https://github.com/zxing-js/library) (Apache-2.0) como reserva. O código é procurado no MusicBrainz; se não estiver lá, no Discogs (opcional, com token pessoal em Organizar) e, por último, no catálogo da Apple para descobrir o álbum
 - Imagens do Cover Art Archive
@@ -16,7 +17,7 @@ Catálogo pessoal de discos de vinil, feito para o iPhone em tela cheia.
 - Coleção e lista de desejos (o disco que você comprou passa para a coleção com um toque)
 - Ordenar (adicionados, artista, título, ano, ouvidos) e agrupar a grade (letra, década, gênero)
 - Lista de faixas por lado (A, B, C...), marcar como ouvido e estatísticas da coleção
-- Capa que voa da grade até a tela do disco; disco gira quando a capa dupla está aberta; foto do selo quando existir; cor do vinil a partir da descrição da edição
+- Capa que voa da grade até a tela do disco; disco gira quando a capa dupla está aberta; cor do vinil a partir da descrição da edição
 - Busca enquanto você digita (debounce), descartando buscas antigas da fila
 - A coleção fica salva no próprio navegador (localStorage)
 - Sincronização entre aparelhos com login do Google (Firebase Authentication + Cloud Firestore): cada disco é um documento em `users/{uid}/discos`, vale a alteração mais nova e as exclusões também sincronizam. A configuração do projeto fica em `firebase-config.js`
