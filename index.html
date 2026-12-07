@@ -492,6 +492,15 @@
   .org-stats span { display: flex; align-items: center; gap: 10px; }
   .org-stats .chev { color: var(--muted); }
   .org-stats:active { background: color-mix(in srgb, var(--text) 12%, transparent); }
+
+  /* Organizar no celular: bandeja que sobe da borda de baixo, com alça para puxar e fechar */
+  .menu.org { padding: 0; }
+  .menu.org .org-box { max-width: none; border-radius: 26px 26px 0 0; padding: 0 18px calc(var(--sab) + 14px); animation: trayUp .34s cubic-bezier(.2,.8,.2,1);
+    transition: transform .28s cubic-bezier(.2,.8,.2,1); touch-action: none; box-shadow: 0 -10px 40px rgba(0,0,0,.18); }
+  .org-grab { width: 38px; height: 5px; border-radius: 3px; margin: 8px auto 0; background: color-mix(in srgb, var(--text) 18%, transparent); }
+  @keyframes trayUp { from { transform: translateY(100%); } to { transform: none; } }
+  .menu.org.closing .menu-box { animation: trayDown .26s cubic-bezier(.4,0,1,1) forwards; }
+  @keyframes trayDown { to { transform: translateY(100%); } }
   .menu.closing { animation: fadeOut .18s ease-in forwards; }
   .menu.closing .menu-box { animation: menuDown .18s ease-in forwards; }
   @keyframes fadeOut { to { opacity: 0; } }
@@ -806,6 +815,21 @@
     .st-cover { width: 140px; }
     .st-top:hover .st-cover .sleeve { transform: translateY(-3px); }
     .st-cover .sleeve { transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+
+
+    /* Organizar no computador: janelinha que surge logo abaixo do botão */
+    .menu.org, html:not(.dark) .menu.org:not(.dark) { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; display: block; padding: 0; animation: none; }
+    .menu.org .org-box { position: fixed; top: var(--py); right: var(--px); width: 400px; border-radius: 20px; padding: 4px 16px 16px; touch-action: auto;
+      box-shadow: 0 18px 50px rgba(0,0,0,.2), 0 0 0 1px var(--line); transform-origin: calc(100% - 28px) 0; animation: popIn .18s cubic-bezier(.2,.8,.2,1); }
+    .menu.org .org-grab { display: none; }
+    .menu.org .org-box { overflow: visible; max-height: none; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.3); backdrop-filter: blur(24px) saturate(1.3); }
+    .menu.org .org-box::before { background: var(--surface); }
+    .menu.org .org-box::before { content: ''; position: absolute; top: -6px; right: 22px; width: 12px; height: 12px; transform: rotate(45deg);
+      background: inherit; border-left: 1px solid var(--line); border-top: 1px solid var(--line); border-radius: 3px 0 0 0; }
+    @keyframes popIn { from { opacity: 0; transform: translateY(-6px) scale(.96); } to { opacity: 1; transform: none; } }
+    .menu.org.closing { animation: none; }
+    .menu.org.closing .menu-box { animation: popOut .14s ease-in forwards; }
+    @keyframes popOut { to { opacity: 0; transform: translateY(-4px) scale(.97); } }
 
     /* Cover Flow: pilha à esquerda, informações à direita */
     .cf { --S: min(46vh, 440px); --T: 18px; display: grid; grid-template-columns: minmax(0, 1fr) 460px; column-gap: 40px; align-items: center; }
@@ -3497,9 +3521,10 @@
     const desc = () => (S.find(x => x[0] === sortBy) || S[0])[2];
     document.getElementById('aSheet')?.remove();
     const m = document.createElement('div');
-    m.className = 'menu' + (isDarkUI() ? ' dark' : ''); m.id = 'aSheet';
+    m.className = 'menu org' + (isDarkUI() ? ' dark' : ''); m.id = 'aSheet';
     const gi = Math.max(0, G.findIndex(g => g[0] === groupBy));
     m.innerHTML = `<div class="menu-box org-box" role="dialog" aria-label="Organizar">
+      <div class="org-grab" aria-hidden="true"></div>
       <div class="org-head"><b>Organizar</b><button class="org-x" data-x aria-label="Fechar"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
       <div class="org-sec"><h4>Ordenar por</h4>
         <div class="org-tiles">${S.map(([k, l, , svg]) => `<button class="org-tile${sortBy === k ? ' on' : ''}" data-s="${k}" aria-pressed="${sortBy === k}">${svg}${l}</button>`).join('')}</div>
@@ -3511,9 +3536,10 @@
     const close = then => {
       if (m.classList.contains('closing')) return;
       m.classList.add('closing');
-      setTimeout(() => { m.remove(); then && then(); }, 170);
+      setTimeout(() => { m.remove(); then && then(); }, isDesk() ? 150 : 260);
     };
     m.addEventListener('click', e => {
+      if (dragged) { dragged = false; return; }
       if (e.target === m || e.target.closest('[data-x]')) return close();
       if (e.target.closest('[data-stats]')) return close(openStats);
       const t = e.target.closest('[data-s]'), g = e.target.closest('[data-g]');
@@ -3533,6 +3559,23 @@
       }
     });
     document.body.appendChild(m);
+    const box = m.querySelector('.org-box');
+    if (isDesk()) {
+      // Computador: surge logo abaixo do botão Organizar, alinhado à direita dele
+      const r = $('#orgBtn').getBoundingClientRect();
+      box.style.setProperty('--px', Math.max(16, window.innerWidth - r.right - 8) + 'px');
+      box.style.setProperty('--py', (r.bottom + 8) + 'px');
+    }
+    // Celular: a bandeja pode ser puxada para baixo para fechar
+    let dragged = false, y0 = null, dy = 0;
+    box.addEventListener('pointerdown', e => { if (isDesk() || e.target.closest('button') && !e.target.closest('.org-grab')) return; y0 = e.clientY; dy = 0; box.style.transition = 'none'; });
+    box.addEventListener('pointermove', e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); if (dy > 4) dragged = true; box.style.transform = `translateY(${dy}px)`; });
+    const endDrag = () => {
+      if (y0 === null) return; y0 = null; box.style.transition = '';
+      if (dy > 90) { box.style.transform = ''; close(); } else box.style.transform = '';
+      setTimeout(() => dragged = false, 0);
+    };
+    box.addEventListener('pointerup', endDrag); box.addEventListener('pointercancel', endDrag);
   }
   $('#orgBtn').addEventListener('click', openOrganize);
   $('#lists').addEventListener('click', e => {
