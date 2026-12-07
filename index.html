@@ -1938,8 +1938,8 @@
     });
     const out = [...map.values()];
     out.forEach(g => {
-      g.eds.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
-      g.year = (g.eds.find(e => e.date)?.date || '').slice(0, 4);
+      g.year = (g.eds.filter(e => e.date).map(e => e.date).sort()[0] || '').slice(0, 4);
+      g.eds.sort((a, b) => (a.country === 'BR' ? 0 : 1) - (b.country === 'BR' ? 0 : 1) || (a.date || '9999').localeCompare(b.date || '9999'));
     });
     return out.slice(0, 20);
   }
@@ -1983,6 +1983,10 @@
   }
   function dgMeta(r) {
     return [r.year, DG_COUNTRY[r.country] || r.country, formatSummary({ media: dgMedia(r.format, r.format_quantity) }), (r.label || [])[0], r.catno].filter(Boolean).join(' · ');
+  }
+  function dgEd(r) {
+    return { l1: [r.year || 's/ data', DG_COUNTRY[r.country] || r.country, formatSummary({ media: dgMedia(r.format, r.format_quantity) })].filter(Boolean).join(' · '),
+             l2: [(r.label || [])[0], r.catno].filter(x => x && x !== 'none').join(' · ') };
   }
   function renderDiscogs() {
     groupsFound = []; openGroup = -1;
@@ -2374,6 +2378,47 @@
     try { await scanSession.track.applyConstraints({ advanced: [{ torch: on }] }); $scanTorch.classList.toggle('on', on); } catch (e) { /* sem lanterna */ }
   });
 
+  /* Busca por nome também no Discogs (muito mais discos nacionais), quando há token */
+  async function searchDiscogs(term, vinyl, alive) {
+    if (!dgToken()) return [];
+    const j = await dg(`/database/search?type=release&q=${encodeURIComponent(term)}${vinyl ? '&format=Vinyl' : ''}&per_page=50`);
+    return alive() ? (j.results || []) : [];
+  }
+  function groupDiscogs(res) {
+    const map = new Map();
+    res.forEach(r => {
+      const key = r.master_id ? 'm' + r.master_id : 'r' + r.id;
+      if (!map.has(key)) { const n = dgSplit(r.title); map.set(key, { dg: true, title: n.title, artist: n.artist, eds: [] }); }
+      map.get(key).eds.push(r);
+    });
+    return [...map.values()].map(g => {
+      g.year = String(g.eds.map(e => +e.year).filter(Boolean).sort((a, b) => a - b)[0] || '');
+      g.eds.sort((a, b) => (a.country === 'Brazil' ? 0 : 1) - (b.country === 'Brazil' ? 0 : 1) || (+a.year || 9999) - (+b.year || 9999));
+      return g;
+    });
+  }
+  // Quanto o resultado combina com o que foi digitado (com ou sem acento); edição brasileira ganha um empurrão
+  function matchScore(g, term) {
+    const words = norm(term).split(/[^a-z0-9]+/).filter(w => w.length > 1);
+    const hay = norm(g.title + ' ' + g.artist);
+    const hit = words.length ? words.filter(w => hay.includes(w)).length / words.length : 0;
+    const br = g.eds.some(e => e.country === 'BR' || e.country === 'Brazil') ? .15 : 0;
+    return hit + br;
+  }
+  const groupKey = g => norm(g.title) + '|' + norm(g.artist);
+  function mergeGroups(mb, dgG, term) {
+    const seen = new Map(mb.map((g, i) => [groupKey(g), i]));
+    const out = mb.slice();
+    dgG.forEach(g => {
+      const i = seen.get(groupKey(g));
+      if (i === undefined) { seen.set(groupKey(g), out.length); out.push(g); return; }
+      // Mesmo álbum nos dois: fica o Discogs se só ele tem a edição brasileira (e a capa dela)
+      const m = out[i];
+      if (!m.dg && !m.eds.some(e => e.country === 'BR') && g.eds.some(e => e.country === 'Brazil')) out[i] = g;
+    });
+    return out.map((g, i) => [g, matchScore(g, term), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]).slice(0, 25);
+  }
+
   async function search(term) {
     if (isBarcode(term)) return searchBarcode(onlyDigits(term), false);
     const seq = ++searchSeq;
@@ -2382,6 +2427,16 @@
     $resStatus.textContent = 'Buscando…';
     try {
       let note = '';
+      let dgErr = null;
+      let mbDone = false;
+      const dgP = searchDiscogs(term, onlyVinyl, alive).catch(e => { dgErr = e; return []; });
+      // O Discogs costuma responder antes: mostra já, e o MusicBrainz completa depois
+      dgP.then(res => {
+        if (mbDone || seq !== searchSeq || !res.length) return;
+        groupsFound = mergeGroups([], groupDiscogs(res), term); openGroup = -1;
+        $resStatus.textContent = groupsFound.length + (groupsFound.length === 1 ? ' álbum' : ' álbuns') + ' · buscando mais…';
+        renderResults();
+      });
       let rels = await runSearch(buildQuery(term, false), onlyVinyl, alive);
       if (seq !== searchSeq) return;
       if (!rels.length) { rels = await runSearch(buildQuery(term, true), onlyVinyl, alive); if (seq !== searchSeq) return; }
@@ -2390,10 +2445,18 @@
         if (seq !== searchSeq) return;
         if (rels.length) note = 'Nenhuma edição em vinil; mostrando todas';
       }
-      groupsFound = groupReleases(rels);
-      openGroup = groupsFound.length === 1 ? 0 : -1;
+      mbDone = true;
+      const dgRes = await dgP;
+      if (seq !== searchSeq) return;
+      const wasOpen = openGroup >= 0 && groupsFound[openGroup] ? groupKey(groupsFound[openGroup]) : null;
+      groupsFound = mergeGroups(groupReleases(rels), groupDiscogs(dgRes), term);
+      openGroup = groupsFound.length === 1 ? 0 : wasOpen ? groupsFound.findIndex(g => groupKey(g) === wasOpen) : -1;
       const n = groupsFound.length;
-      $resStatus.textContent = note || (n ? n + (n === 1 ? ' álbum' : ' álbuns') : 'Nada encontrado. Tente só o álbum ou só o artista.');
+      if (dgRes.length && note) note = '';
+      $resStatus.textContent = note || (n ? n + (n === 1 ? ' álbum' : ' álbuns')
+        : dgErr && dgErr.auth ? 'Nada encontrado. O token do Discogs não foi aceito: confira em Configurações › Discogs.'
+        : !dgToken() ? 'Nada encontrado. Conecte o Discogs em Configurações para achar mais discos, inclusive nacionais.'
+        : 'Nada encontrado. Tente só o álbum ou só o artista.');
       renderResults();
     } catch (e) {
       if (seq !== searchSeq) return;
@@ -2411,21 +2474,23 @@
   function renderResults() {
     $resList.innerHTML = groupsFound.map((g, gi) => {
       const first = g.eds[0];
-      const thumb = g.rg ? `${CAA}/release-group/${g.rg}/front-250` : `${CAA}/release/${first.id}/front-250`;
+      const thumb = g.dg ? (first.cover_image || first.thumb || '') : g.rg ? `${CAA}/release-group/${g.rg}/front-250` : `${CAA}/release/${first.id}/front-250`;
+      const fb = g.dg ? (first.thumb || '') : `${CAA}/release/${first.id}/front-250`;
       const n = g.eds.length;
       const single = n === 1;
-      const sub = [g.year, single ? edMeta(first).l1.replace(/^\d{4} · /, '') : n + ' edições'].filter(Boolean).join(' · ');
+      const meta = r => g.dg ? dgEd(r) : edMeta(r);
+      const sub = [g.year, single ? meta(first).l1.replace(/^\d{4}( · )?/, '') : n + ' edições'].filter(Boolean).join(' · ');
       const isOpen = gi === openGroup && !single;
       return `<div class="grp${isOpen ? ' open' : ''}">
         <button class="res" data-g="${gi}">
-          <div class="th"><img src="${thumb}" data-fb="${CAA}/release/${first.id}/front-250" alt="" loading="lazy" onerror="vfb(this)"></div>
+          <div class="th"><img src="${esc(thumb)}" data-fb="${esc(fb)}" alt="" loading="lazy" onerror="vfb(this)"></div>
           <div class="tx"><div class="rt">${esc(g.title)}</div><div class="ra">${esc(g.artist)}</div><div class="rm">${esc(sub)}</div></div>
           ${single ? '<span class="add">+</span>' : '<span class="chev">›</span>'}
         </button>
         ${isOpen ? `<div class="eds">${g.eds.map((r, ei) => {
-          const m = edMeta(r);
+          const m = meta(r);
           return `<button class="ed" data-g="${gi}" data-e="${ei}">
-            <div class="th"><img src="${CAA}/release/${r.id}/front-250" alt="" loading="lazy" onerror="this.classList.add('broken')"></div>
+            <div class="th"><img src="${esc(g.dg ? (r.thumb || r.cover_image || '') : `${CAA}/release/${r.id}/front-250`)}" alt="" loading="lazy" onerror="this.classList.add('broken')"></div>
             <div class="tx"><div class="e1">${esc(m.l1)}</div><div class="e2">${esc(m.l2 || r.title)}</div></div>
             <span class="add">+</span></button>`;
         }).join('')}</div>` : ''}
@@ -2459,11 +2524,11 @@
     const dgb = e.target.closest('[data-dg]');
     if (dgb) { addDiscogs(dgFound[+dgb.dataset.dg]); return; }
     const ed = e.target.closest('.ed');
-    if (ed) { addRelease(groupsFound[+ed.dataset.g]?.eds[+ed.dataset.e]); return; }
+    if (ed) { const g = groupsFound[+ed.dataset.g]; if (g) (g.dg ? addDiscogs : addRelease)(g.eds[+ed.dataset.e]); return; }
     const h = e.target.closest('.res');
     if (!h) return;
     const g = groupsFound[+h.dataset.g];
-    if (g.eds.length === 1) { addRelease(g.eds[0]); return; }
+    if (g.eds.length === 1) { (g.dg ? addDiscogs : addRelease)(g.eds[0]); return; }
     openGroup = openGroup === +h.dataset.g ? -1 : +h.dataset.g;
     renderResults();
   });
