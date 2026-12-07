@@ -209,14 +209,15 @@
   }
   .card .vinyl.small { width: 50%; top: 15%; left: calc(26% + var(--out) * 10% + var(--i) * 6.9% * var(--out)); }
   .card:active .art { --out: 1 !important; }
-  .card .sleeve img { transform: scale(1.24); will-change: transform; }
-  @media (prefers-reduced-motion: reduce) { .card .sleeve img { transform: none !important; } }
+  .card .sleeve { will-change: transform; transform-origin: 50% 50%; }
+  @media (prefers-reduced-motion: reduce) { .card .sleeve { transform: none !important; } }
   .grid.bare { gap: 16px 14px; margin-top: 18px; }
   .grid.bare .t, .grid.bare .a, .grid.bare .m { display: none; }
   .card .t { font-size: 14px; font-weight: 600; margin-top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .a { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .m { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card:active .sleeve { transform: scale(.98); }
+  .card .art { transition: transform .15s; }
+  .card:active .art { transform: scale(.98); }
 
   /* ---------- Cover Flow ---------- */
   .cf { --S: min(46vw, 200px); }
@@ -1218,23 +1219,24 @@
       </button>`;
     $grid.innerHTML = groupBy === 'none' ? list.map(card).join('')
       : groupItems(list).map(g => `<div class="g-head"><b>${esc(g.label)}</b><span>${g.items.length}</span></div>` + g.items.map(card).join('')).join('');
-    cards = [...$grid.querySelectorAll('.card .sleeve img')];
+    cards = [...$grid.querySelectorAll('.card .art .sleeve')];
     updateDiscs();
   }
 
-  // Paralaxe: a imagem de cada capa desliza dentro da moldura enquanto a grade rola
+  // Movimento ao rolar: a capa inteira inclina de leve e se desloca alguns pixels,
+  // conforme a posição na tela. A arte nunca é cortada nem ampliada.
   let cards = [], discRaf = 0;
-  const PARALLAX = .1; // quanto a imagem se desloca, em fração da altura da capa
+  const TILT = 7, LIFT = 7; // graus de inclinação e pixels de deslocamento nas bordas da tela
   function updateDiscs() {
     discRaf = 0;
     if (view !== 'grid' || !cards.length) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const vh = window.innerHeight;
-    for (const img of cards) {
-      const r = img.parentElement.getBoundingClientRect();
+    for (const el of cards) {
+      const r = el.parentElement.getBoundingClientRect();
       if (r.bottom < -60 || r.top > vh + 60) continue;
-      const t = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2)));
-      img.style.transform = `translate3d(0, ${(-t * r.height * PARALLAX).toFixed(1)}px, 0) scale(1.24)`;
+      const t = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / (vh / 2)));
+      el.style.transform = `perspective(900px) translate3d(0, ${(t * LIFT).toFixed(1)}px, 0) rotateX(${(-t * TILT).toFixed(2)}deg)`;
     }
   }
   const queueDiscs = () => { if (!discRaf) discRaf = requestAnimationFrame(updateDiscs); };
