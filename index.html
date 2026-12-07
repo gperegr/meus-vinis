@@ -480,6 +480,38 @@
   .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
   .switch.on { background: #34C759; }
   .switch.on::after { transform: translateX(20px); }
+  /* Configurações no mesmo estilo do painel Organizar: blocos, cartões e um X redondo */
+  #settings .sheet-bar b { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+  #settings .org-sec { margin-top: 26px; }
+  #settings .org-sec:first-child { margin-top: 8px; }
+  .org-tiles.c4 { grid-template-columns: repeat(4, 1fr); }
+  .org-tiles.c2 { grid-template-columns: repeat(2, 1fr); }
+  .org-tiles.c4 .org-tile { height: 70px; font-size: 12px; gap: 6px; }
+  .org-tile small { display: block; font-size: 11px; font-weight: 400; opacity: .6; margin-top: -4px; }
+  .org-tile.wide { flex-direction: row; justify-content: flex-start; gap: 12px; height: 64px; padding: 0 14px; text-align: left; font-size: 14px; }
+  .org-tile.wide small { margin-top: 1px; }
+  .org-tile .dot { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .35; flex-shrink: 0; display: grid; place-items: center; transition: opacity .2s; }
+  .org-tile.on .dot { opacity: 1; background: currentColor; }
+  .org-tile.on .dot::after { content: ''; width: 8px; height: 4px; border: solid var(--accent); border-width: 0 0 1.8px 1.8px; transform: translateY(-1px) rotate(-45deg); }
+  .set-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; text-align: left;
+    background: color-mix(in srgb, var(--text) 6%, transparent); font-size: 15px; font-weight: 500; transition: background .2s, transform .12s; }
+  .set-card + .set-card { margin-top: 8px; }
+  .set-card:active { background: color-mix(in srgb, var(--text) 12%, transparent); transform: scale(.99); }
+  .set-card .tx { flex: 1; min-width: 0; }
+  .set-card small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+  .set-card .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .set-card .ic.round, .set-card img.ic { border-radius: 50%; object-fit: cover; }
+  .set-card .val { font-size: 13px; color: var(--muted); flex-shrink: 0; }
+  .set-card .val.ok { color: #34C759; font-weight: 600; }
+  .set-card .val.err { color: var(--danger); font-weight: 600; }
+  .set-card .chev { color: var(--muted); font-size: 18px; flex-shrink: 0; }
+  .set-card.hero { padding: 16px; border-radius: 20px; }
+  .set-card.hero .ic { width: 52px; height: 52px; }
+  .set-card.hero .tx { font-size: 16px; font-weight: 600; }
+  #settings .org-desc { margin-top: 9px; line-height: 1.4; }
+  .set-warn { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 11px 13px; border-radius: 14px; font-size: 12px; line-height: 1.4;
+    background: color-mix(in srgb, #F5A623 12%, transparent); color: var(--text); }
+  .set-warn i { width: 7px; height: 7px; border-radius: 50%; background: #F5A623; margin-top: 5px; flex-shrink: 0; }
   .set-foot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 26px; line-height: 1.5; }
   #app { position: relative; z-index: 1; }
   .topbar { z-index: 40; }
@@ -987,42 +1019,57 @@
   /* ---------- Configurações ---------- */
   const GEAR_ICON = $('#acctBtn').innerHTML;
   const APP_VERSION = '2026.12';
+  const ico = (d, n = 20) => `<svg width="${n}" height="${n}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   function settingsHTML() {
     const last = +localStorage.getItem(LAST_KEY) || 0;
-    const google = !fbConfig() ? `<div class="set-row"><div class="tx">Google<small>Sincronização indisponível neste app</small></div></div>`
-      : fbUser ? `<button class="set-row" data-s="account">
-          ${fbUser.photoURL ? `<img class="av" src="${esc(fbUser.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span class="av">${userIcon(22)}</span>`}
-          <span class="tx">${esc(fbUser.displayName || fbUser.email || 'Conta Google')}<small>${syncState === 'error' ? 'Com problema · toque para ver' : last ? 'Sincronizado ' + ago(last) : 'Sincronização ligada'}</small></span>
-          <span class="chev">›</span></button>`
-      : `<button class="set-row" data-s="google">
-          <span class="av">${userIcon(22)}</span>
-          <span class="tx">Conectar com Google<small>A mesma coleção no iPhone e no computador</small></span>
-          <span class="chev">›</span></button>`;
-    const sw = on => `<span class="switch${on ? ' on' : ''}" aria-hidden="true"></span>`;
-    const T = [['auto', 'Automático'], ['light', 'Claro'], ['dark', 'Escuro'], ['system', 'Sistema']];
+    const google = !fbConfig()
+      ? `<div class="set-card hero"><span class="ic round">${userIcon(24)}</span><span class="tx">Google<small>Sincronização indisponível neste app</small></span></div>`
+      : fbUser
+        ? `<button class="set-card hero" data-s="account">
+            ${fbUser.photoURL ? `<img class="ic" src="${esc(fbUser.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<span class="ic round">${userIcon(24)}</span>`}
+            <span class="tx">${esc(fbUser.displayName || fbUser.email || 'Conta Google')}<small>${syncState === 'error' ? 'Com problema · toque para ver' : last ? 'Sincronizado ' + ago(last) : 'Sincronização ligada'}</small></span>
+            <span class="chev">›</span></button>`
+        : `<button class="set-card hero" data-s="google">
+            <span class="ic round">${userIcon(24)}</span>
+            <span class="tx">Conectar com Google<small>A mesma coleção no iPhone e no computador</small></span>
+            <span class="chev">›</span></button>`;
+    const T = [
+      ['auto', 'Automático', ico('<circle cx="10" cy="10" r="6.5"/><path d="M10 3.5v13A6.5 6.5 0 0 0 10 3.5Z" fill="currentColor"/>')],
+      ['light', 'Claro', ico('<circle cx="10" cy="10" r="3.3"/><path d="M10 2.5v1.6M10 15.9v1.6M2.5 10h1.6M15.9 10h1.6M4.7 4.7l1.1 1.1M14.2 14.2l1.1 1.1M4.7 15.3l1.1-1.1M14.2 5.8l1.1-1.1"/>')],
+      ['dark', 'Escuro', ico('<path d="M16 12.4A6.6 6.6 0 0 1 7.6 4a6.6 6.6 0 1 0 8.4 8.4Z"/>')],
+      ['system', 'Sistema', ico('<rect x="5.5" y="2.5" width="9" height="15" rx="2.2"/><path d="M8.8 15h2.4"/>')]
+    ];
     const themeNote = { auto: 'Grade clara e Cover Flow escuro.', light: 'Sempre claro.', dark: 'Sempre escuro.', system: 'Segue o modo claro ou escuro do aparelho.' }[themePref];
+    const tog = (key, on, label, sub, svg) => `<button class="org-tile wide${on ? ' on' : ''}" data-s="${key}" role="switch" aria-checked="${on}">${svg}<span>${label}<small>${sub}</small></span><span class="dot"></span></button>`;
+    const dg = !!dgToken();
     return `
-      <div class="set-sec"><h3>Conta</h3><div class="set-box">${google}</div></div>
-      <div class="set-sec"><h3>Conexões</h3><div class="set-box">
-        <button class="set-row" data-s="discogs"><span class="tx">Discogs<small>Acha muito mais vinis pelo código de barras</small></span><span class="val">${dgToken() ? 'Conectado' : 'Conectar'}</span><span class="chev">›</span></button>
-      </div></div>
-      <div class="set-sec"><h3>Aparência</h3><div class="set-box">
-        <div class="set-row" style="padding-bottom:8px"><span class="tx">Tema</span></div>
-        <div class="set-seg" role="radiogroup">${T.map(([k, l]) => `<button data-theme="${k}" class="${themePref === k ? 'on' : ''}" role="radio" aria-checked="${themePref === k}">${l}</button>`).join('')}</div>
-        <div class="set-note">${themeNote} A tela do disco é sempre escura, com o fundo tirado da capa.</div>
-      </div></div>
-      <div class="set-sec"><h3>Coleção</h3><div class="set-box">
-        <button class="set-row" data-s="labels" role="switch" aria-checked="${showLabels}"><span class="tx">Informações na grade<small>Título, artista e ano embaixo das capas</small></span>${sw(showLabels)}</button>
-        <button class="set-row" data-s="vinyl" role="switch" aria-checked="${onlyVinyl}"><span class="tx">Buscar só vinil<small>Ao adicionar discos, mostra só edições em vinil</small></span>${sw(onlyVinyl)}</button>
-      </div></div>
-      <div class="set-sec"><h3>Dados</h3><div class="set-box">
-        <button class="set-row" data-s="export"><span class="tx">Exportar backup<small>${lastBackupText()}</small></span><span class="chev">›</span></button>
-        <button class="set-row" data-s="import"><span class="tx">Importar backup<small>Junta os discos de um arquivo com os daqui</small></span><span class="chev">›</span></button>
-        <button class="set-row" data-s="cache"><span class="tx">Limpar imagens guardadas<small>Libera espaço; as imagens são baixadas de novo quando precisar</small></span></button>
-      </div>${dataRiskNote()}</div>
-      <div class="set-sec"><h3>Sobre</h3><div class="set-box">
-        <button class="set-row" data-s="tips"><span class="tx">Mostrar as dicas de novo<small>A capa que "respira" e o convite para sincronizar</small></span></button>
-      </div></div>
+      <div class="org-sec"><h4>Conta</h4>${google}
+        <button class="set-card" data-s="discogs"><span class="ic">${ico('<circle cx="10" cy="10" r="7.2"/><circle cx="10" cy="10" r="2.2"/><path d="M10 4.8a5.2 5.2 0 0 0-5.2 5.2"/>', 22)}</span>
+          <span class="tx">Discogs<small>Acha muito mais vinis pelo código de barras</small></span><span class="val${dg ? ' ok' : ''}">${dg ? 'Conectado' : 'Conectar'}</span><span class="chev">›</span></button>
+      </div>
+      <div class="org-sec"><h4>Tema</h4>
+        <div class="org-tiles c4" role="radiogroup">${T.map(([k, l, svg]) => `<button class="org-tile${themePref === k ? ' on' : ''}" data-theme="${k}" role="radio" aria-checked="${themePref === k}">${svg}${l}</button>`).join('')}</div>
+        <div class="org-desc">${themeNote} A tela do disco é sempre escura, com o fundo tirado da capa.</div>
+      </div>
+      <div class="org-sec"><h4>Coleção</h4>
+        <div class="org-tiles c2">
+          ${tog('labels', showLabels, 'Informações', 'na grade', ico('<rect x="3" y="3" width="8" height="8" rx="1.6"/><path d="M3 14.5h14M3 17h9"/>'))}
+          ${tog('vinyl', onlyVinyl, 'Só vinil', 'na busca', ico('<circle cx="10" cy="10" r="7.2"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/>'))}
+        </div>
+      </div>
+      <div class="org-sec"><h4>Dados</h4>
+        <div class="org-tiles">
+          <button class="org-tile" data-s="export">${ico('<path d="M10 12.5V3M6.5 6.5 10 3l3.5 3.5M4 12v3.2c0 .9.7 1.8 1.6 1.8h8.8c.9 0 1.6-.9 1.6-1.8V12"/>')}Exportar</button>
+          <button class="org-tile" data-s="import">${ico('<path d="M10 3v9.5M6.5 9 10 12.5 13.5 9M4 12v3.2c0 .9.7 1.8 1.6 1.8h8.8c.9 0 1.6-.9 1.6-1.8V12"/>')}Importar</button>
+          <button class="org-tile" data-s="cache">${ico('<rect x="3" y="3.5" width="14" height="13" rx="2.4"/><path d="m3.5 13.5 4-4 3 3 2-2 4 4"/><circle cx="13" cy="7.3" r="1.2"/>')}Limpar imagens</button>
+        </div>
+        <div class="org-desc">${lastBackupText()}. Limpar imagens libera espaço; elas voltam quando precisar.</div>
+        ${dataRiskNote()}
+      </div>
+      <div class="org-sec"><h4>Sobre</h4>
+        <button class="set-card" data-s="tips"><span class="ic">${ico('<circle cx="10" cy="10" r="7.2"/><path d="M10 9v4.5"/><circle cx="10" cy="6.3" r=".6" fill="currentColor"/>', 22)}</span>
+          <span class="tx">Mostrar as dicas de novo<small>A capa que "respira" e o convite para sincronizar</small></span></button>
+      </div>
       <p class="set-foot">Meus Vinis · versão ${APP_VERSION}<br>Dados do MusicBrainz, Cover Art Archive e Discogs</p>
       <input type="file" id="importFile" accept="application/json,.json" hidden>`;
   }
@@ -1034,7 +1081,7 @@
     document.getElementById('settings')?.remove();
     const el = document.createElement('div');
     el.className = 'sheet stats'; el.id = 'settings';
-    el.innerHTML = `<div class="sheet-bar"><b>Configurações</b><button class="sheet-cancel" data-close>Fechar</button></div><div class="sheet-body" id="setBody">${settingsHTML()}</div>`;
+    el.innerHTML = `<div class="sheet-bar"><b>Configurações</b><button class="org-x" data-close aria-label="Fechar"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="sheet-body" id="setBody">${settingsHTML()}</div>`;
     el.addEventListener('click', e => {
       if (e.target.closest('[data-close]')) { closeSettings(); return; }
       const th = e.target.closest('[data-theme]');
@@ -1072,13 +1119,13 @@
   }
   function lastBackupText() {
     const t = +localStorage.getItem(BACKUP_KEY);
-    if (!t) return 'Salva a coleção e os desejos num arquivo';
+    if (!t) return 'Exportar salva a coleção e os desejos num arquivo';
     return 'Último backup em ' + new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
   }
   // Só avisa quando a coleção está de fato em risco: sem login, sem app instalado e sem proteção do navegador
   function dataRiskNote() {
     if (fbUser || isStandalone() || storagePersisted || !collection.length) return '';
-    return '<div class="set-note" style="padding-top:8px">Sem o login do Google, a coleção fica só neste aparelho, e o navegador pode apagá-la depois de algumas semanas sem uso. Entre com o Google, adicione o app à tela de início ou faça um backup.</div>';
+    return '<div class="set-warn"><i></i><span>A coleção está só neste aparelho e o navegador pode apagá-la após semanas sem uso. Entre com o Google, instale o app na tela de início ou faça um backup.</span></div>';
   }
 
   function exportBackup() {
