@@ -206,6 +206,9 @@
   .ed .tx { flex: 1; min-width: 0; }
   .ed .e1 { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ed .e2 { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .avail { display: flex; gap: 5px; align-items: center; color: var(--muted); flex-shrink: 0; margin-right: 4px; min-height: 14px; }
+  .avail svg { display: block; }
+  .avail.loading:empty::before { content: ''; width: 34px; height: 4px; border-radius: 2px; background: var(--line); animation: capaBrilho 1.4s ease-in-out infinite; }
   .ed .add { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 16px; flex-shrink: 0; }
 
   /* ---------- Disco de vinil ---------- */
@@ -2809,6 +2812,7 @@
   }
 
   function renderResults() {
+    requestAnimationFrame(fillAvail);
     $resList.innerHTML = groupsFound.map((g, gi) => {
       const first = g.eds[0];
       const thumb = g.dg ? (first.cover_image || first.thumb || '') : g.rg ? `${CAA}/release-group/${g.rg}/front-250` : `${CAA}/release/${first.id}/front-250`;
@@ -2822,17 +2826,75 @@
         <button class="res" data-g="${gi}">
           <div class="th"><img src="${esc(thumb)}" data-fb="${esc(fb)}" alt="" loading="lazy" onerror="vfb(this)"></div>
           <div class="tx"><div class="rt">${esc(g.title)}</div><div class="ra">${esc(g.artist)}</div><div class="rm">${esc(sub)}</div></div>
-          ${single ? '<span class="add">+</span>' : '<span class="chev">›</span>'}
+          ${single ? availHTML(g, first) + '<span class="add">+</span>' : '<span class="chev">›</span>'}
         </button>
         ${isOpen ? `<div class="eds">${g.eds.map((r, ei) => {
           const m = meta(r);
           return `<button class="ed" data-g="${gi}" data-e="${ei}">
             <div class="th"><img src="${esc(g.dg ? (r.thumb || r.cover_image || '') : `${CAA}/release/${r.id}/front-250`)}" alt="" loading="lazy" onerror="this.classList.add('broken')"></div>
             <div class="tx"><div class="e1">${esc(m.l1)}</div><div class="e2">${esc(m.l2 || r.title)}</div></div>
-            <span class="add">+</span></button>`;
+            ${availHTML(g, r)}<span class="add">+</span></button>`;
         }).join('')}</div>` : ''}
       </div>`;
     }).join('');
+  }
+
+  /* Ícones do que cada edição tem: capa, verso, capa aberta/interna, encarte e lista de faixas.
+     Imagens vêm do Cover Art Archive (uma consulta por edição, guardada); faixas, da própria busca. */
+  const AV_ICON = {
+    front: ['Capa', '<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><circle cx="10" cy="6.5" r="1.6"/>'],
+    back: ['Verso', '<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M5 6h6M5 8.5h6M5 11h4"/>'],
+    open: ['Capa aberta / interna', '<path d="M1.5 3.5h6v9h-6zM8.5 3.5h6v9h-6z"/>'],
+    booklet: ['Encarte', '<path d="M4 1.8h5.5L12.5 5v9.2H4z"/><path d="M9.3 1.8V5h3.2M6 8h4.5M6 10.5h4.5"/>'],
+    tracks: ['Lista de faixas', '<path d="M2 4h1M5 4h9M2 8h1M5 8h9M2 12h1M5 12h9"/>']
+  };
+  const availCache = new Map();
+  let availQ = [], availRunning = 0;
+  const avIcons = (a) => ['front', 'back', 'open', 'booklet', 'tracks'].filter(k => a[k]).map(k =>
+    `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${AV_ICON[k][0]}"><title>${AV_ICON[k][0]}</title>${AV_ICON[k][1]}</svg>`).join('');
+  function availHTML(g, r) {
+    if (g.dg) {   // Discogs: a busca já diz se há capa; o resto só ao adicionar
+      const front = !!(r.cover_image && !/spacer\.gif/.test(r.cover_image));
+      return `<span class="avail">${avIcons({ front })}</span>`;
+    }
+    const tracks = (r['track-count'] || (r.media || []).reduce((a, m) => a + (m['track-count'] || 0), 0)) > 0;
+    const c = availCache.get(r.id);
+    return `<span class="avail${c ? '' : ' loading'}" data-av="${esc(r.id)}" data-tr="${tracks ? 1 : ''}">${avIcons({ ...(c || {}), tracks })}</span>`;
+  }
+  function fillAvail() {
+    $resList.querySelectorAll('.avail.loading').forEach(el => {
+      const id = el.dataset.av;
+      if (availCache.has(id)) { paintAvail(id); return; }
+      if (!availQ.includes(id)) availQ.push(id);
+    });
+    pumpAvail();
+  }
+  function paintAvail(id) {
+    const a = availCache.get(id); if (!a) return;
+    $resList.querySelectorAll(`.avail[data-av="${CSS.escape(id)}"]`).forEach(el => { el.classList.remove('loading'); el.innerHTML = avIcons({ ...a, tracks: !!el.dataset.tr }); });
+  }
+  async function pumpAvail() {
+    while (availRunning < 3 && availQ.length) {
+      const id = availQ.shift();
+      if (availCache.has(id)) { paintAvail(id); continue; }
+      availRunning++;
+      (async () => {
+        let a = {};
+        try {
+          const r = await fetch(`${CAA}/release/${id}`, { headers: { Accept: 'application/json' } });
+          if (r.ok) {
+            const imgs = (await r.json()).images || [];
+            const has = t => imgs.some(x => (x.types || []).includes(t));
+            a = { front: imgs.some(x => x.front) || has('Front'), back: imgs.some(x => x.back) || has('Back'),
+                  open: imgs.some(x => GATEFOLD.test(x.comment || '')),
+                  booklet: has('Booklet') || has('Liner') || has('Poster') || has('Tray') };
+          }
+        } catch (e) { a = null; }
+        if (a) { availCache.set(id, a); paintAvail(id); }
+        else $resList.querySelectorAll(`.avail[data-av="${CSS.escape(id)}"]`).forEach(el => el.classList.remove('loading'));
+        availRunning--; pumpAvail();
+      })();
+    }
   }
 
   $q.addEventListener('input', () => {
