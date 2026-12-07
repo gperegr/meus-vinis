@@ -223,6 +223,26 @@
   /* ---------- Capa ---------- */
   .sleeve { position: absolute; left: 0; top: 0; aspect-ratio: 1; overflow: hidden; background: var(--line); z-index: 10; display: block; }
   .sleeve img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Capa carregando: a imagem só aparece quando termina de baixar (nada de ícone de imagem quebrada);
+     até lá, um brilho suave passa pelo quadro e um anel pequeno gira no centro */
+  .sleeve img, .face img, .th img { opacity: 0; transition: opacity .35s ease; }
+  .sleeve img.ok, .face img.ok, .th img.ok { opacity: 1; }
+  .sleeve:has(> img:not(.ok):not(.broken)), .face:has(> img:not(.ok):not(.broken)), .th:has(> img:not(.ok):not(.broken)) {
+    background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--text) 7%, transparent) 50%, transparent 70%) 0 0 / 250% 100%, var(--line);
+    animation: capaBrilho 1.4s ease-in-out infinite;
+  }
+  .sleeve:has(> img:not(.ok):not(.broken))::before, .face:has(> img:not(.ok):not(.broken))::before, .th:has(> img:not(.ok):not(.broken))::before {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--text) 14%, transparent); border-top-color: color-mix(in srgb, var(--text) 45%, transparent);
+    animation: capaGira .8s linear infinite; z-index: 1; pointer-events: none;
+  }
+  .th:has(> img:not(.ok):not(.broken)) { position: relative; }
+  .th:has(> img:not(.ok):not(.broken))::before { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-width: 1.5px; }
+  .face:has(> img:not(.ok):not(.broken))::before { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+  .cf-item .sleeve:has(> img:not(.ok):not(.broken))::before, .detail .face:has(> img:not(.ok):not(.broken))::before { border-color: rgba(255,255,255,.14); border-top-color: rgba(255,255,255,.55); }
+  @keyframes capaBrilho { from { background-position: 100% 0, 0 0; } to { background-position: -150% 0, 0 0; } }
+  @keyframes capaGira { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .sleeve, .face, .th { animation: none !important; } }
   .sleeve.ph { background: linear-gradient(135deg, hsl(var(--h) 38% 62%), hsl(var(--h) 32% 26%)); }
   .sleeve.ph img { display: none; }
   .sleeve.ph::after {
@@ -1378,6 +1398,9 @@
   function setTheme(c) { $('#themeColor').setAttribute('content', c); }
 
   // Tenta a imagem alternativa; se ela também falhar, mostra o placeholder
+  // Marca cada imagem que terminou de carregar (o carregamento some e a capa aparece suave)
+  document.addEventListener('load', e => { const t = e.target; if (t.tagName === 'IMG') t.classList.add('ok'); }, true);
+  const markLoaded = () => document.querySelectorAll('img:not(.ok)').forEach(i => { if (i.complete && i.naturalWidth) i.classList.add('ok'); });
   window.vfb = function (img) {
     if (img.dataset.fb && !img.dataset.tried) { img.dataset.tried = '1'; img.src = img.dataset.fb; return; }
     img.classList.add('broken');
@@ -1500,6 +1523,7 @@
   }
 
   function render() {
+    requestAnimationFrame(markLoaded);
     const list = filtered();
     $('#cntCol').textContent = collection.length;
     if (typeof maybeInvite === 'function') maybeInvite();
