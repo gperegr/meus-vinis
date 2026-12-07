@@ -282,7 +282,7 @@
   /* ---------- Cover Flow ---------- */
   /* Cover Flow vertical: a capa em destaque de frente; as outras deitadas, mostrando a lombada
      (cor tirada da capa, com título e artista). Cada disco é uma caixa 3D: frente, verso e duas lombadas. */
-  .cf { --S: min(70vw, 300px); --T: 28px; }
+  .cf { --S: min(70vw, 300px); --T: 15px; }
   .cf-stage {
     position: relative; height: var(--stageH, 560px); margin: 6px -20px 0;
     perspective: 1100px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
@@ -299,13 +299,13 @@
   .cf-item .cf-back { position: absolute; inset: 0; border-radius: 3px; background: var(--c2, #1b1b1b); transform: translateZ(calc(var(--T) / -2)) rotateY(180deg); backface-visibility: hidden; }
   .spine {
     position: absolute; left: 0; top: 50%; width: 100%; height: var(--T); margin-top: calc(var(--T) / -2);
-    display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 2px; overflow: hidden;
+    display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 1.5px; overflow: hidden;
     background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 45%, rgba(0,0,0,.18)), var(--c, #444);
-    color: var(--ct, #fff); font-size: 11px; line-height: 1; white-space: nowrap; backface-visibility: hidden;
+    color: var(--ct, #fff); font-size: 9px; line-height: 1; white-space: nowrap; backface-visibility: hidden;
     box-shadow: inset 0 0 0 .5px rgba(0,0,0,.25);
     transition: background-color .4s;
   }
-  .spine b { font-weight: 700; letter-spacing: .02em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .spine b { font-weight: 700; letter-spacing: .04em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .spine span { margin-left: auto; opacity: .72; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; max-width: 45%; }
   .spine.top { transform: rotateX(90deg) translateZ(calc(var(--S) / 2)); }
   .spine.bot { transform: rotateX(-90deg) translateZ(calc(var(--S) / 2)); }
@@ -1705,7 +1705,7 @@
   let cfM = null, cfEls = [];
   function measureCF() {
     cfEls = [...$cfStage.querySelectorAll('.cf-item')];
-    cfM = { S: cfEls[0]?.offsetWidth || 280, T: parseFloat(getComputedStyle($('#cf')).getPropertyValue('--T')) || 28, G: 18, g: 3, H: $cfStage.clientHeight / 2 };
+    cfM = { S: cfEls[0]?.offsetWidth || 280, T: parseFloat(getComputedStyle($("#cf")).getPropertyValue("--T")) || 15, G: 16, g: 2, H: $cfStage.clientHeight / 2 };
   }
   function layoutCF(pos) {
     const list = filtered();
@@ -1924,7 +1924,7 @@
   });
 
   /* ---------- Gestos do Cover Flow: arrastar na vertical, as capas seguem o dedo ---------- */
-  const CF_STEP = 46;   // px de arrasto por disco
+  const CF_STEP = 36;   // px de arrasto por disco
   let py = null, pTarget = null, pMoved = false, pStart = 0, pHist = [];
   $cfStage.addEventListener('pointerdown', e => {
     py = e.clientY; pStart = cfPos; pTarget = e.target.closest('.cf-item'); pMoved = false; pHist = [[e.timeStamp, e.clientY]];
@@ -1965,7 +1965,7 @@
   function cfIndexAt(clientY) {
     const r = $cfStage.getBoundingClientRect(), n = filtered().length;
     const S = $cfStage.querySelector('.cf-item')?.offsetWidth || 280;
-    const T = parseFloat(getComputedStyle($('#cf')).getPropertyValue('--T')) || 28, G = 18, g = 3;
+    const T = parseFloat(getComputedStyle($('#cf')).getPropertyValue('--T')) || 15, G = 16, g = 2;
     const dy = clientY - (r.top + r.height / 2), a = Math.abs(dy);
     if (a <= S / 2 + G / 2) return current;
     const k = Math.max(1, Math.round(1 + (a - (S / 2 + G + T / 2)) / (T + g)));
