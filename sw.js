@@ -1,5 +1,5 @@
 // Meus Vinis: cache local de imagens, dados e do próprio app
-const VERSAO = 'v24';
+const VERSAO = 'v25';
 const APP = 'app-' + VERSAO;
 const IMAGENS = 'imagens-v1';
 const DADOS = 'dados-v1';

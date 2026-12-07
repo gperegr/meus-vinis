@@ -8,6 +8,17 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Meus Vinis">
 <meta name="theme-color" id="themeColor" content="#F6F4F0">
+<script>
+  // Antes de desenhar: tema e cor da barra de status já certos, sem piscar claro ao abrir
+  (function () {
+    try {
+      var t = localStorage.getItem('catalogo-vinis-tema') || 'auto', v = localStorage.getItem('catalogo-vinis-view');
+      var d = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) || (t === 'auto' && v === 'cf');
+      document.getElementById('themeColor').setAttribute('content', d ? '#0D0D0D' : '#F6F4F0');
+      if (d) document.documentElement.classList.add('dark');
+    } catch (e) {}
+  })();
+</script>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <title>Meus Vinis</title>
@@ -51,6 +62,8 @@
   button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
   a { color: inherit; text-decoration: none; }
   img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+  img, a, button, .card, .cf-item, .stage, .sleeve { -webkit-touch-callout: none; }
+  .card, .cf-item, .stage { user-select: none; -webkit-user-select: none; }
 
   #app { padding: 0 20px calc(var(--sab) + 96px); max-width: 920px; margin: 0 auto; }
 
@@ -954,10 +967,10 @@
         <button class="set-row" data-s="vinyl" role="switch" aria-checked="${onlyVinyl}"><span class="tx">Buscar só vinil<small>Ao adicionar discos, mostra só edições em vinil</small></span>${sw(onlyVinyl)}</button>
       </div></div>
       <div class="set-sec"><h3>Dados</h3><div class="set-box">
-        <button class="set-row" data-s="export"><span class="tx">Exportar backup<small>Salva a coleção e os desejos num arquivo</small></span><span class="chev">›</span></button>
+        <button class="set-row" data-s="export"><span class="tx">Exportar backup<small>${lastBackupText()}</small></span><span class="chev">›</span></button>
         <button class="set-row" data-s="import"><span class="tx">Importar backup<small>Junta os discos de um arquivo com os daqui</small></span><span class="chev">›</span></button>
         <button class="set-row" data-s="cache"><span class="tx">Limpar imagens guardadas<small>Libera espaço; as imagens são baixadas de novo quando precisar</small></span></button>
-      </div></div>
+      </div>${dataRiskNote()}</div>
       <div class="set-sec"><h3>Sobre</h3><div class="set-box">
         <button class="set-row" data-s="tips"><span class="tx">Mostrar as dicas de novo<small>A capa que "respira" e o convite para sincronizar</small></span></button>
       </div></div>
@@ -999,7 +1012,28 @@
   }
 
   // Backup: um arquivo .json com a coleção e os desejos
+  // Proteção dos dados: pede ao navegador para não apagar o armazenamento do app
+  const BACKUP_KEY = 'catalogo-vinis-backup-ultimo';
+  let storagePersisted = false;
+  async function protectStorage() {
+    try {
+      if (!navigator.storage || !navigator.storage.persist) return;
+      storagePersisted = await navigator.storage.persisted() || await navigator.storage.persist();
+    } catch (e) { /* sem suporte */ }
+  }
+  function lastBackupText() {
+    const t = +localStorage.getItem(BACKUP_KEY);
+    if (!t) return 'Salva a coleção e os desejos num arquivo';
+    return 'Último backup em ' + new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  // Só avisa quando a coleção está de fato em risco: sem login, sem app instalado e sem proteção do navegador
+  function dataRiskNote() {
+    if (fbUser || isStandalone() || storagePersisted || !collection.length) return '';
+    return '<div class="set-note" style="padding-top:8px">Sem o login do Google, a coleção fica só neste aparelho, e o navegador pode apagá-la depois de algumas semanas sem uso. Entre com o Google, adicione o app à tela de início ou faça um backup.</div>';
+  }
+
   function exportBackup() {
+    const done = () => { localStorage.setItem(BACKUP_KEY, Date.now()); if (document.getElementById('settings')) renderSettings(); };
     const data = { app: 'meus-vinis', versao: 1, exportadoEm: new Date().toISOString(), colecao: collection, desejos: wishlist };
     const d = new Date(), pad = n => String(n).padStart(2, '0');
     const name = `meus-vinis-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
@@ -1007,13 +1041,14 @@
     let file = null;
     try { file = new File([blob], name, { type: 'application/json' }); } catch (e) { /* navegador antigo */ }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'Backup do Meus Vinis' }).catch(() => {});
+      navigator.share({ files: [file], title: 'Backup do Meus Vinis' }).then(done).catch(() => {});
       return;
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    done();
     toast('Backup salvo');
   }
   async function importBackup(file) {
@@ -2675,6 +2710,7 @@
   $onlyVinyl.classList.toggle('on', onlyVinyl);
   setLabels(showLabels);
   setView(view);
+  protectStorage();
   updateAcctBtn();
   if (fbConfig() && localStorage.getItem(SYNC_KEY)) loadFirebase().catch(setSyncError);
   window.addEventListener('resize', queueDiscs);
