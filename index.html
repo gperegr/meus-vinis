@@ -701,10 +701,22 @@
     .card:hover .art { transform: translateY(-3px); }
     .card .art { transition: transform .25s cubic-bezier(.2,.8,.2,1); }
 
-    /* Busca e painéis: janela centralizada em vez de tela cheia */
+    /* Painéis (configurações, conta, estatísticas): janela centralizada */
     .sheet { inset: 64px auto auto calc(50% - 340px); width: 680px; height: min(760px, calc(100vh - 110px)); border-radius: 20px;
       box-shadow: 0 0 0 100vmax rgba(0,0,0,.28), 0 30px 80px rgba(0,0,0,.3); overflow: hidden; }
     .sheet-bar { padding: 16px 16px 10px 20px; }
+    /* Busca: lista suspensa presa ao campo da barra; o campo de digitar fica exatamente no lugar dele */
+    #sheet { left: var(--sx); top: var(--sy); width: var(--sw); height: auto; max-height: var(--sh); border-radius: 16px;
+      box-shadow: 0 18px 48px rgba(0,0,0,.20), 0 0 0 1px var(--line); transform-origin: 100% 0; animation: dropIn .16s ease-out; }
+    html.dark #sheet { box-shadow: 0 18px 48px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.08); }
+    @keyframes dropIn { from { opacity: 0; clip-path: inset(0 0 calc(100% - 52px) calc(100% - 352px) round 16px); } to { opacity: 1; clip-path: inset(0 0 0 0 round 16px); } }
+    #sheet .sheet-bar { padding: 6px; }
+    #sheet .search { height: 40px; margin: 0; border-radius: 11px; padding: 0 12px; background: var(--bg); }
+    #sheet .search input { font-size: 14px; }
+    #sheetCancel { display: none; }
+    #sheet .sheet-body { padding: 4px 16px 16px; min-height: 0; }
+    #sheet .sheet-empty { padding: 18px 8px 10px; }
+    body.search-open .tb-search { visibility: hidden; }
 
     /* Cover Flow: pilha à esquerda, informações à direita */
     .cf { --S: min(46vh, 440px); --T: 18px; display: grid; grid-template-columns: minmax(0, 1fr) 460px; column-gap: 40px; align-items: center; }
@@ -2039,8 +2051,19 @@
 
   /* ---------- Painel de busca ---------- */
   const anyOverlay = () => $detail.classList.contains('open') || !$sheet.hidden || !$scanner.hidden || !!document.getElementById('stats') || !!document.getElementById('acct') || !!document.getElementById('settings');
+  // No computador a busca abre como lista suspensa, colada no campo da barra
+  function placeSheet() {
+    if (!isDesk() || $sheet.hidden) return;
+    const r = $('#deskSearch').getBoundingClientRect();
+    const W = Math.min(600, window.innerWidth - 32), left = Math.max(16, r.right + 6 - W), top = r.top - 6;
+    $sheet.style.setProperty('--sx', left + 'px'); $sheet.style.setProperty('--sy', top + 'px');
+    $sheet.style.setProperty('--sw', W + 'px'); $sheet.style.setProperty('--sh', (window.innerHeight - top - 24) + 'px');
+  }
+  window.addEventListener('resize', placeSheet);
   function openSheet() {
     $sheet.hidden = false;
+    document.body.classList.add('search-open');
+    placeSheet();
     $('#onlineSec .sheet-h').textContent = mode === 'wish' ? 'Adicionar aos desejos' : 'Adicionar à coleção';
     document.body.classList.add('lock');
     $q.focus();
@@ -2049,6 +2072,7 @@
   function closeSheet() {
     if ($sheet.hidden) return;
     $sheet.hidden = true;
+    document.body.classList.remove('search-open');
     clearTimeout(searchTimer);
     $q.value = ''; $qClear.hidden = true; $q.blur();
     closeResults();
