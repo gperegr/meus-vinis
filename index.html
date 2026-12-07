@@ -245,8 +245,16 @@
   .card:active .art { --out: 1 !important; }
   .card .sleeve { transform-origin: 50% 50%; backface-visibility: hidden; }
   @media (prefers-reduced-motion: reduce) { .card .sleeve { transform: none !important; } }
+  /* Mostrar/ocultar informações: os textos encolhem e somem, e a grade se aproxima, tudo suave */
+  .grid { --ease: cubic-bezier(.2,.8,.2,1); transition: row-gap .42s var(--ease), margin-top .42s var(--ease); overflow-anchor: none; }
+  .card .t, .card .a, .card .m { max-height: 22px;
+    transition: opacity .28s ease .1s, transform .42s var(--ease), max-height .42s var(--ease), margin-top .42s var(--ease); }
+  .card .a { transition-delay: .14s, 0s, 0s, 0s; }
+  .card .m { transition-delay: .18s, 0s, 0s, 0s; }
   .grid.bare { gap: 16px 14px; margin-top: 18px; }
-  .grid.bare .t, .grid.bare .a, .grid.bare .m { display: none; }
+  .grid.bare .t, .grid.bare .a, .grid.bare .m { opacity: 0; max-height: 0; margin-top: 0; transform: translateY(-5px) scale(.97); transform-origin: 0 0;
+    transition: opacity .16s ease, transform .3s var(--ease), max-height .42s var(--ease), margin-top .42s var(--ease); }
+  @media (prefers-reduced-motion: reduce) { .grid, .card .t, .card .a, .card .m { transition: none !important; } }
   .card .t { font-size: 14px; font-weight: 600; margin-top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .a { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .m { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1593,7 +1601,21 @@
     const btn = $('#labelsBtn');
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-pressed', String(on));
-    if (view === 'grid') render();
+    if (view !== 'grid') return;
+    // Mantém no lugar a capa que está no topo da tela enquanto a grade encolhe/estica
+    const top = $topbar.getBoundingClientRect().bottom;
+    const anchor = [...$grid.querySelectorAll('.card')].find(c => c.getBoundingClientRect().bottom > top + 8);
+    const y0 = anchor ? anchor.getBoundingClientRect().top : 0;
+    render();
+    if (!anchor || window.scrollY <= 0) return;
+    const t0 = performance.now();
+    const follow = now => {
+      const dy = anchor.getBoundingClientRect().top - y0;
+      if (Math.abs(dy) > .5) window.scrollBy(0, dy);
+      updateDiscs();
+      if (now - t0 < 520) requestAnimationFrame(follow);
+    };
+    requestAnimationFrame(follow);
   }
   $('#labelsBtn').addEventListener('click', () => setLabels(!showLabels));
 
