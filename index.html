@@ -289,32 +289,24 @@
   .card:active .art { transform: scale(.98); }
 
   /* ---------- Cover Flow ---------- */
-  /* Cover Flow como uma caixa de discos de sebo: os discos ficam de pé na caixa, vistos de cima e de frente.
-     O da frente mostra a capa; os de trás aparecem só pelo topo (faixa com título na cor da capa).
-     Folhear tomba o da frente sobre a borda da caixa e revela o próximo. */
+  /* Cover Flow em fila, vista de cima: capas inclinadas, o topo de cada uma mais perto e a base se afastando.
+     A da frente aparece inteira; as de trás mostram o topo, cada vez mais juntas em direção ao alto. */
   .cf { --S: min(72vw, 300px); }
   .cf-stage {
     position: relative; height: var(--stageH, 560px); margin: 6px -20px 0;
-    perspective: 1000px; perspective-origin: 50% -55%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+    perspective: 1300px; perspective-origin: 50% -20%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
   }
   .cf-item {
     position: absolute; left: 50%; top: 0; width: var(--S); margin-left: calc(var(--S) / -2);
-    transform-origin: 50% 100%; transition: transform .5s cubic-bezier(.2,.8,.2,1), visibility 0s linear .5s; will-change: transform;
+    transform-origin: 50% 0; transition: transform .5s cubic-bezier(.2,.8,.2,1), visibility 0s linear .5s; will-change: transform;
   }
   .cf-stage.dragging .cf-item { transition: none; }
   .cf-card { position: relative; border-radius: 3px; overflow: hidden; background: var(--c, #333);
     box-shadow: 0 -10px 24px rgba(0,0,0,.34), 0 0 0 .5px rgba(0,0,0,.25); transition: box-shadow .4s; }
-  .cf-item.on .cf-card { box-shadow: 0 -6px 18px rgba(0,0,0,.3), 0 26px 48px rgba(0,0,0,.55), 0 0 0 .5px rgba(0,0,0,.25); }
+  .cf-item.on .cf-card { box-shadow: 0 -14px 34px rgba(0,0,0,.42), 0 22px 44px rgba(0,0,0,.5), 0 0 0 .5px rgba(0,0,0,.25); }
   .cf-card::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--dim, 0); pointer-events: none; transition: opacity .35s; }
   .cf-stage.dragging .cf-card::after { transition: none; }
   .cf-art { position: relative; aspect-ratio: 1; }
-  /* Borda da frente da caixa */
-  .cf-crate { position: absolute; left: 50%; bottom: 0; width: calc(var(--S) + 44px); height: var(--lip, 64px); margin-left: calc((var(--S) + 44px) / -2);
-    z-index: 3000; border-radius: 14px 14px 0 0; pointer-events: none;
-    background: linear-gradient(180deg, #3A3129 0, #2A231D 18%, #1E1915 100%);
-    box-shadow: 0 -10px 26px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12), inset 0 -20px 30px rgba(0,0,0,.35); }
-  .cf-crate::before { content: ''; position: absolute; left: 50%; top: 18px; width: 64px; height: 12px; margin-left: -32px; border-radius: 6px;
-    background: #120F0C; box-shadow: inset 0 2px 3px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.08); }
   .cf-card .sleeve { width: 100%; border-radius: 0; box-shadow: none; }
   body.cf-mode #app { padding-bottom: calc(var(--sab) + 4px); }
   .cf-stage.instant .cf-item, .cf-stage.instant .cf-card::after { transition: none !important; }
@@ -1940,7 +1932,7 @@
     current = Math.max(0, Math.min(list.length - 1, current));
     cfPos = current;
     const html = list.map((it, i) => `
-      <div class="cf-item${i === current ? ' on' : ''}" data-i="${i}" data-id="${esc(it.id)}" style="${spineVars(it)}"><div class="cf-card"><div class="cf-art">${sleeveHTML(it)}</div></div></div>`).join('') + '<div class="cf-crate" aria-hidden="true"></div>';
+      <div class="cf-item${i === current ? ' on' : ''}" data-i="${i}" data-id="${esc(it.id)}" style="${spineVars(it)}"><div class="cf-card"><div class="cf-art">${sleeveHTML(it)}</div></div></div>`).join('');
     fitCF();
     if (!patchList($cfStage, html, '.cf-item', '.cf-art')) { layoutCF(); return; }
     cfM = null;
@@ -1967,41 +1959,32 @@
   let cfM = null, cfEls = [];
   function measureCF() {
     cfEls = [...$cfStage.querySelectorAll('.cf-item')];
-    const S = cfEls[0]?.offsetWidth || 300, Hc = cfEls[0]?.offsetHeight || S + 30, H = $cfStage.clientHeight;
-    const lip = Math.round(Math.min(78, Math.max(52, H * .1)));
-    $cfStage.style.setProperty('--lip', lip + 'px');
-    const Yb = H - lip + Math.round(lip * .55);          // os discos "apoiam" um pouco abaixo da borda da caixa
-    const room = Math.max(60, Yb - Hc - 6);              // espaço acima do disco da frente para os de trás
-    const G = Math.max(24, Math.min(44, room * .16)), R = .9;
-    cfM = { S, Hc, H, Yb, G, R, lip };
+    const S = cfEls[0]?.offsetWidth || 300, Hc = cfEls[0]?.offsetHeight || S, H = $cfStage.clientHeight;
+    // Vista de cima: o topo da capa vem para perto e a parte de baixo se afasta
+    const ANG = -28, proj = Hc * Math.cos(ANG * Math.PI / 180);
+    const Yf = Math.max(70, H - proj * .84 - 18);         // topo da capa da frente
+    const G = Math.max(30, Math.min(70, Yf * .19)), R = .86; // quanto cada capa de trás aparece (diminuindo para o alto)
+    cfM = { S, Hc, H, ANG, Yf, G, R };
   }
-  // Quanto o topo de um disco de trás aparece acima do da frente (u = lugares atrás)
-  function cfPeek(u) { const { G, R } = cfM; return G * (1 - Math.pow(R, u)) / (1 - R); }
+  function cfY(u) { const { Yf, G, R } = cfM; return Yf - G * (1 - Math.pow(R, u)) / (1 - R); }
   function layoutCF(pos) {
     const list = filtered();
     if (pos === undefined) pos = cfPos = current;
     if (!cfM || cfEls.length !== list.length || !cfEls[0]?.isConnected) measureCF();
-    const { Hc, Yb } = cfM, top0 = Yb - Hc;
+    const { H, ANG, Hc } = cfM;
     cfEls.forEach((el, i) => {
-      const d = i - pos;           // d >= 0: de pé na caixa (o da frente e os de trás); d < 0: já folheado, tombado para a frente
-      if (d > 16 || d <= -1) { if (el._vis !== 0) { el._vis = 0; el.style.visibility = 'hidden'; } if (el._on) { el._on = false; el.classList.remove('on'); } return; }
-      let y, z, ang, op = 1, dim, zi;
-      // O selecionado sobe um pouco, saindo da caixa, e cresce de leve
-      const sel = Math.max(0, 1 - Math.abs(d)), lift = sel * Math.min(34, cfM.Hc * .1), sc = 1 + sel * .035;
-      if (d >= 0) {
-        y = top0 - cfPeek(d) - lift; z = -d * 34; ang = 10; dim = Math.min(.32, d * .045);
-        zi = 1000 - i;
-      } else {
-        const f = -d;            // 0..1: tombando para a frente sobre a borda da caixa
-        y = top0 + f * 22 - lift; z = f * 34; ang = 10 - f * 66; dim = Math.min(.4, f * .4);
-        zi = 3001 + Math.round(f * 10);   // por cima da borda da caixa
-      }
-      const tf = `translate3d(0,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${ang.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+      const d = i - pos;           // d < 0: atrás (mais acima); d > 0: já passou (desce e sai)
+      if (d < -16 || d >= 1) { if (el._vis !== 0) { el._vis = 0; el.style.visibility = 'hidden'; } if (el._on) { el._on = false; el.classList.remove('on'); } return; }
+      // A selecionada sobe um pouco e cresce de leve
+      const sel = Math.max(0, 1 - Math.abs(d)), lift = sel * Math.min(26, Hc * .08), sc = 1 + sel * .035;
+      let y, z, dim;
+      if (d <= 0) { const u = -d; y = cfY(u) - lift; z = -u * 40; dim = Math.min(.3, u * .04); }
+      else { y = cfM.Yf + d * (H - cfM.Yf + 40) - lift; z = d * 30; dim = 0; }
+      const tf = `translate3d(0,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${ANG}deg) scale(${sc.toFixed(4)})`;
       if (el._tf !== tf) { el._tf = tf; el.style.transform = tf; }
-      const o = op.toFixed(2); if (el._op !== o) { el._op = o; el.style.opacity = o; el.style.pointerEvents = op < .3 ? 'none' : ''; }
       const dm = dim.toFixed(3); if (el._dim !== dm) { el._dim = dm; el.style.setProperty('--dim', dm); }
-      if (el._vis !== 1) { el._vis = 1; el.style.visibility = ''; }
-      if (el._z !== zi) { el._z = zi; el.style.zIndex = zi; }
+      if (el._vis !== 1) { el._vis = 1; el.style.visibility = ''; el.style.opacity = ''; }
+      const zi = 1000 + i; if (el._z !== zi) { el._z = zi; el.style.zIndex = zi; }
       const on = i === current && Math.abs(d) < .5; if (el._on !== on) { el._on = on; el.classList.toggle('on', on); }
     });
     const it = list[current];
@@ -2241,7 +2224,7 @@
     if (!pMoved && Math.abs(dy) < 8) return;
     if (!pMoved) { pMoved = true; $cfStage.classList.add('dragging'); }
     const n = filtered().length;
-    let p = pStart + dy / CF_STEP;   // dedo para baixo: tomba o da frente e revela o próximo
+    let p = pStart - dy / CF_STEP;   // dedo para baixo: as capas de trás vêm para a frente
     if (p < 0) p = p / 3; if (p > n - 1) p = n - 1 + (p - n + 1) / 3;   // resistência nas pontas
     cfPos = p;
     const near = Math.max(0, Math.min(n - 1, Math.round(p)));
@@ -2257,7 +2240,7 @@
       // Embalo: um gesto rápido passa várias capas
       const [t0, y0] = pHist[0], v = pHist.length > 1 ? (e.clientY - y0) / Math.max(1, e.timeStamp - t0) : 0;
       const n = filtered().length;
-      current = Math.max(0, Math.min(n - 1, Math.round(cfPos + v * 180 / CF_STEP)));
+      current = Math.max(0, Math.min(n - 1, Math.round(cfPos - v * 180 / CF_STEP)));
       layoutCF();
       return;
     }
