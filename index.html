@@ -303,7 +303,7 @@
   .cf-stage.dragging .cf-item { transition: none; }
   .cf-card { position: relative; border-radius: 3px; overflow: hidden; background: var(--c, #333);
     box-shadow: 0 -10px 24px rgba(0,0,0,.34), 0 0 0 .5px rgba(0,0,0,.25); transition: box-shadow .4s; }
-  .cf-item.on .cf-card { box-shadow: 0 -14px 34px rgba(0,0,0,.42), 0 22px 44px rgba(0,0,0,.5), 0 0 0 .5px rgba(0,0,0,.25); }
+  .cf-item.on .cf-card { box-shadow: 0 -18px 40px rgba(0,0,0,.5), 0 0 0 .5px rgba(0,0,0,.25), 0 0 0 1.5px rgba(255,255,255,.18); }
   .cf-card::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--dim, 0); pointer-events: none; transition: opacity .35s; }
   .cf-stage.dragging .cf-card::after { transition: none; }
   .cf-art { position: relative; aspect-ratio: 1; }
@@ -1941,26 +1941,27 @@
   function measureCF() {
     cfEls = [...$cfStage.querySelectorAll('.cf-item')];
     const S = cfEls[0]?.offsetWidth || 300, Hc = cfEls[0]?.offsetHeight || S, H = $cfStage.clientHeight;
-    // Vista de cima: o topo da capa vem para perto e a parte de baixo se afasta
-    const ANG = -28, proj = Hc * Math.cos(ANG * Math.PI / 180);
-    const Yf = Math.max(70, H - proj * .84 - 18);         // topo da capa da frente
-    const G = Math.max(30, Math.min(70, Yf * .19)), R = .86; // quanto cada capa de trás aparece (diminuindo para o alto)
-    cfM = { S, Hc, H, ANG, Yf, G, R };
+    // Fila contínua vista de cima: as capas se sobrepõem por igual, com o espaço entre elas
+    // crescendo de leve para baixo (perspectiva). A selecionada fica um pouco acima do meio.
+    const ANG = -28, Ysel = Math.round(H * .42);
+    const G = Math.max(34, Math.min(62, H * .085)), Q = 1.16;
+    const LIFT = Math.round(Math.min(64, G * 1.05));      // quanto a selecionada sobe para fora da fila
+    cfM = { S, Hc, H, ANG, Ysel, G, Q, LIFT };
   }
-  function cfY(u) { const { Yf, G, R } = cfM; return Yf - G * (1 - Math.pow(R, u)) / (1 - R); }
+  function cfY(d) { const { Ysel, G, Q } = cfM; return Ysel + G * (Math.pow(Q, d) - 1) / (Q - 1); }
   function layoutCF(pos) {
     const list = filtered();
     if (pos === undefined) pos = cfPos = current;
     if (!cfM || cfEls.length !== list.length || !cfEls[0]?.isConnected) measureCF();
-    const { H, ANG, Hc } = cfM;
+    const { H, ANG, LIFT } = cfM;
     cfEls.forEach((el, i) => {
-      const d = i - pos;           // d < 0: atrás (mais acima); d > 0: já passou (desce e sai)
-      if (d < -16 || d >= 1) { if (el._vis !== 0) { el._vis = 0; el.style.visibility = 'hidden'; } if (el._on) { el._on = false; el.classList.remove('on'); } return; }
-      // A selecionada sobe um pouco e cresce de leve
-      const sel = Math.max(0, 1 - Math.abs(d)), lift = sel * Math.min(26, Hc * .08), sc = 1 + sel * .035;
-      let y, z, dim;
-      if (d <= 0) { const u = -d; y = cfY(u) - lift; z = -u * 40; dim = Math.min(.3, u * .04); }
-      else { y = cfM.Yf + d * (H - cfM.Yf + 40) - lift; z = d * 30; dim = 0; }
+      const d = i - pos;           // d < 0: atrás (acima); d > 0: à frente (abaixo)
+      const y0 = cfY(d);
+      if (d < -14 || y0 > H + 10) { if (el._vis !== 0) { el._vis = 0; el.style.visibility = 'hidden'; } if (el._on) { el._on = false; el.classList.remove('on'); } return; }
+      // Leve destaque: a selecionada sobe um pouco na fila e cresce bem de leve
+      const sel = Math.max(0, 1 - Math.abs(d)), y = y0 - sel * LIFT, sc = 1 + sel * .025;
+      const z = -Math.max(0, -d) * 34 + Math.max(0, d) * 18;
+      const dim = d < 0 ? Math.min(.32, -d * .045) : 0;
       const tf = `translate3d(0,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${ANG}deg) scale(${sc.toFixed(4)})`;
       if (el._tf !== tf) { el._tf = tf; el.style.transform = tf; }
       const dm = dim.toFixed(3); if (el._dim !== dm) { el._dim = dm; el.style.setProperty('--dim', dm); }
@@ -2193,7 +2194,7 @@
   });
 
   /* ---------- Gestos do Cover Flow: arrastar na vertical, as capas seguem o dedo ---------- */
-  const CF_STEP = 70;   // px de arrasto por disco
+  const CF_STEP = 52;   // px de arrasto por disco
   let py = null, pTarget = null, pMoved = false, pStart = 0, pHist = [];
   $cfStage.addEventListener('pointerdown', e => {
     py = e.clientY; pStart = cfPos; pTarget = e.target.closest('.cf-item'); pMoved = false; pHist = [[e.timeStamp, e.clientY]];
