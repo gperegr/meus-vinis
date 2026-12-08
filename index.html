@@ -311,6 +311,8 @@
   body.cf-mode #app { padding-bottom: calc(var(--sab) + 4px); }
   .cf-stage.instant .cf-item, .cf-stage.instant .cf-card::after { transition: none !important; }
   .cf-more { display: none; }
+  /* Celular: só as capas, sem textos embaixo (o disco abre com um toque na selecionada) */
+  @media (max-width: 1023px) { .cf-info { display: none; } }
   .cf-pos { font-size: 12px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
 
   .slider { -webkit-appearance: none; appearance: none; display: block; width: 220px; max-width: 70%; height: 16px; margin: 4px auto 0; background: transparent; }
@@ -1928,7 +1930,7 @@
   function fitCF() {
     const top = $cfStage.getBoundingClientRect().top + window.scrollY;
     const sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
-    $cfStage.style.setProperty('--stageH', Math.max(380, Math.round(window.innerHeight - top - (isDesk() ? 16 : 124) - sab)) + 'px');
+    $cfStage.style.setProperty('--stageH', Math.max(380, Math.round(window.innerHeight - top - (isDesk() ? 16 : 10) - sab)) + 'px');
     // Garante que a página não role no Cover Flow: o que sobrar sai da altura do palco
     const extra = document.documentElement.scrollHeight - window.innerHeight;
     if (extra > 0) $cfStage.style.setProperty('--stageH', Math.max(380, $cfStage.clientHeight - extra) + 'px');
