@@ -1954,7 +1954,7 @@
     const list = filtered();
     if (pos === undefined) pos = cfPos = current;
     if (!cfM || cfEls.length !== list.length || !cfEls[0]?.isConnected) measureCF();
-    const { H, ANG, LIFT } = cfM;
+    const { H, LIFT, Hc } = cfM;
     cfEls.forEach((el, i) => {
       const d = i - pos;           // d < 0: atrás (acima); d > 0: à frente (abaixo)
       const y0 = cfY(d);
@@ -1963,10 +1963,13 @@
       const sel = Math.max(0, 1 - Math.abs(d)), y = y0 - sel * LIFT, sc = 1 + sel * .025;
       const z = -Math.max(0, -d) * 34 + Math.max(0, d) * 18;
       const dim = d < 0 ? Math.min(.32, -d * .045) : 0;
-      // Ângulo muda ao passar: as de cima deitam para trás, a selecionada fica quase de pé,
-      // as de baixo tombam para a frente (como ao folhear discos)
-      const ang = d <= 0 ? -10 - 46 * (1 - Math.pow(.72, -d)) : -10 + 50 * (1 - Math.pow(.6, d));
-      const tf = `translate3d(0,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${ang.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+      // Ângulo muda ao passar: as de baixo são vistas de cima (topo vindo para você), vão ficando
+      // de frente ao subir, a selecionada fica de frente e, depois do destaque, deitam para trás
+      const ang = d >= 0 ? -3 - 50 * (1 - Math.pow(.62, d)) : -3 + 58 * (1 - Math.pow(.7, -d));
+      // Ao deitar para trás a base viria para perto e a capa ficaria mais larga que as da frente:
+      // empurra para trás o quanto a base avançaria
+      const zz = ang > 0 ? z - Hc * Math.sin(ang * Math.PI / 180) : z;
+      const tf = `translate3d(0,${y.toFixed(1)}px,${zz.toFixed(1)}px) rotateX(${ang.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
       if (el._tf !== tf) { el._tf = tf; el.style.transform = tf; }
       const dm = dim.toFixed(3); if (el._dim !== dm) { el._dim = dm; el.style.setProperty('--dim', dm); }
       if (el._vis !== 1) { el._vis = 1; el.style.visibility = ''; el.style.opacity = ''; }
