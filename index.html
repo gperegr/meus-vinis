@@ -57,7 +57,7 @@
   /* Sem zoom de pinça nem de toque duplo: só rolagem */
   html { overscroll-behavior-y: contain; touch-action: pan-x pan-y; }
   body {
-    min-height: 100vh;
+    min-height: 100vh; min-height: 100svh;   /* no Safari, 100vh conta as barras escondidas */
     font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     font-feature-settings: 'ss01' 0;
     -webkit-font-smoothing: antialiased;
@@ -1930,10 +1930,9 @@
   function fitCF() {
     const top = $cfStage.getBoundingClientRect().top + window.scrollY;
     const sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
-    $cfStage.style.setProperty('--stageH', Math.max(380, Math.round(window.innerHeight - top - (isDesk() ? 16 : 10) - sab)) + 'px');
-    // Garante que a página não role no Cover Flow: o que sobrar sai da altura do palco
-    const extra = document.documentElement.scrollHeight - window.innerHeight;
-    if (extra > 0) $cfStage.style.setProperty('--stageH', Math.max(380, $cfStage.clientHeight - extra) + 'px');
+    // Altura realmente visível (no Safari com as barras de endereço e de baixo à mostra)
+    const vh = Math.min(window.innerHeight, window.visualViewport ? window.visualViewport.height : Infinity);
+    $cfStage.style.setProperty('--stageH', Math.max(380, Math.round(vh - (top - window.scrollY) - (isDesk() ? 16 : 6) - sab)) + 'px');
   }
 
   // Posição contínua (cfPos) para o dedo arrastar as capas; ao soltar, para na capa mais próxima
@@ -2269,6 +2268,8 @@
     if (e.key === 'Enter') { const it = filtered()[current]; if (it) openDetail(it.id, false, $cfStage.querySelector(`.cf-item[data-i="${current}"] .sleeve`)); }
   });
   window.addEventListener('resize', () => { if (view === 'cf') { fitCF(); cfM = null; layoutCF(); } fitStage(); });
+  // No Safari as barras aparecem/somem ao rolar: reajusta a fila ao espaço visível
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (view === 'cf') { fitCF(); cfM = null; layoutCF(); } });
 
   /* ---------- Cliques gerais ---------- */
   $grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id, false, c.querySelector('.sleeve')); });
