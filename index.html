@@ -16,7 +16,7 @@
       var d = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) || (t === 'auto' && v === 'cf');
       document.getElementById('themeColor').setAttribute('content', d ? '#0D0D0D' : '#F2ECE2');
       if (d) document.documentElement.classList.add('dark');
-      if (localStorage.getItem('catalogo-vinis-gasto') === '1') document.documentElement.classList.add('worn');
+      localStorage.removeItem('catalogo-vinis-gasto');
     } catch (e) {}
   })();
 </script>
@@ -400,20 +400,6 @@
   .st-empty { text-align: center; color: var(--muted); padding: 40px 10px; }
   @media (prefers-reduced-motion: reduce) { .st-col i, .st-vinyl, .st-bar i { animation: none; } }
 
-  /* Capas gastas (Configurações › Coleção): borda esbranquiçada, marca do disco, vincos, arranhões
-     e, em algumas capas, um rasgo no canto mostrando o papelão. Cada capa gira o desgaste de um jeito. */
-  html.worn .sleeve:not(.ph), html.worn .face.front:not(.ph), html.worn .face.back-out:not(.cardboard) { background-color: #E4D9C5; }
-  html.worn .sleeve:not(.ph)::after, html.worn .face.front:not(.ph)::after, html.worn .face.back-out:not(.cardboard)::after {
-    content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .97 0 0 0 0 .91 0 0 0 2.2 -1.45'/%3E%3C/filter%3E%3Cfilter id='r' x='-5%25' y='-5%25' width='110%25' height='110%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.07' numOctaves='3' seed='3'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='3.5'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.28'/%3E%3Crect x='2' y='2' width='196' height='196' rx='2' fill='none' stroke='%23F3ECDF' stroke-width='2.6' filter='url(%23r)' opacity='.6'/%3E%3Ccircle cx='104' cy='98' r='86' fill='none' stroke='%23FFF8EC' stroke-width='9' opacity='.06' filter='url(%23r)'/%3E%3Ccircle cx='104' cy='98' r='86' fill='none' stroke='%23FFF8EC' stroke-width='2' opacity='.06'/%3E%3Cpath d='M38 -4 Q46 90 31 204' fill='none' stroke='%23FFFFFF' stroke-width='.7' opacity='.16'/%3E%3Cpath d='M-4 150 Q80 141 204 158' fill='none' stroke='%23FFFFFF' stroke-width='.6' opacity='.1'/%3E%3Cpath d='M150 20 l14 9 M160 60 l9 -5 M60 170 l12 4' stroke='%23FFFFFF' stroke-width='.6' opacity='.22' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
-      linear-gradient(118deg, transparent 47%, rgba(255,255,255,.05) 49.5%, rgba(0,0,0,.05) 50.5%, transparent 53%);
-  }
-  html.worn [data-w="1"]::after { transform: rotate(90deg); }
-  html.worn [data-w="2"]::after { transform: rotate(180deg); }
-  html.worn [data-w="3"]::after { transform: scaleX(-1); }
-  html.worn .sleeve[data-w="0"] > img, html.worn .face[data-w="0"] > img { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' fill='%23fff' d='M0 0H200V200H0Z M200 146 l-5 3 l2 5 l-7 3 l3 6 l-8 4 l1 6 l-7 5 l3 6 l-6 4 l1 5 l-5 7 H200Z'/%3E%3C/svg%3E") 0 0 / 100% 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' fill='%23fff' d='M0 0H200V200H0Z M200 146 l-5 3 l2 5 l-7 3 l3 6 l-8 4 l1 6 l-7 5 l3 6 l-6 4 l1 5 l-5 7 H200Z'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
-  html.worn .sleeve[data-w="2"] > img, html.worn .face[data-w="2"] > img { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' fill='%23fff' d='M0 0H200V200H0Z M0 0 H22 l-3 5 l-6 1 l1 6 l-6 3 l0 6 l-8 4 Z'/%3E%3C/svg%3E") 0 0 / 100% 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' fill='%23fff' d='M0 0H200V200H0Z M0 0 H22 l-3 5 l-6 1 l1 6 l-6 3 l0 6 l-8 4 Z'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
-
   /* ---------- Detalhe ---------- */
   .detail {
     position: fixed; inset: 0; z-index: 50; background: var(--bg); color: var(--text); overflow: hidden;
@@ -618,7 +604,6 @@
   #settings .org-sec:first-child { margin-top: 8px; }
   .org-tiles.c4 { grid-template-columns: repeat(4, 1fr); }
   .org-tiles.c2 { grid-template-columns: repeat(2, 1fr); }
-  .org-tiles.c2 > :nth-child(3):last-child { grid-column: 1 / -1; }
   .org-tiles.c4 .org-tile { height: 70px; font-size: 12px; gap: 6px; }
   .org-tile small { display: block; font-size: 11px; font-weight: 400; opacity: .6; margin-top: -4px; }
   .org-tile.wide { flex-direction: row; justify-content: flex-start; gap: 12px; height: 64px; padding: 0 14px; text-align: left; font-size: 14px; }
@@ -1116,8 +1101,6 @@
   // Login por redirecionamento direto com o Google (OpenID Connect), sem depender de
   // janela pop-up nem do armazenamento de outro domínio, que o iPhone bloqueia no app instalado.
   const OAUTH_KEY = 'catalogo-vinis-oauth';
-  const WORN_KEY = 'catalogo-vinis-gasto';
-  let worn = localStorage.getItem(WORN_KEY) === '1';
   const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
   const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
   /* Pareamento com o Safari (app instalado no iPhone):
@@ -1472,7 +1455,6 @@
         <div class="org-tiles c2">
           ${tog('labels', showLabels, 'Informações', 'na grade', ico('<rect x="3" y="3" width="8" height="8" rx="1.6"/><path d="M3 14.5h14M3 17h9"/>'))}
           ${tog('vinyl', onlyVinyl, 'Só vinil', 'na busca', ico('<circle cx="10" cy="10" r="7.2"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/>'))}
-          ${tog('worn', worn, 'Capas gastas', 'cara de sebo', ico('<path d="M3 3h14v14H3z"/><path d="M17 12.5l-2 .8.7 1.5-2 .7.6 1.5" /><circle cx="10" cy="10" r="4.6" stroke-dasharray="2 2.4"/>'))}
         </div>
       </div>
       <div class="org-sec"><h4>Dados</h4>
@@ -1510,7 +1492,6 @@
       if (k === 'account') openAccount();
       if (k === 'discogs') { connectDiscogs(); renderSettings(); }
       if (k === 'labels') { setLabels(!showLabels); renderSettings(); }
-      if (k === 'worn') { worn = !worn; localStorage.setItem(WORN_KEY, worn ? '1' : '0'); document.documentElement.classList.toggle('worn', worn); renderSettings(); }
       if (k === 'vinyl') { onlyVinyl = !onlyVinyl; localStorage.setItem(VINYL_KEY, onlyVinyl ? '1' : '0'); $onlyVinyl.classList.toggle('on', onlyVinyl); renderSettings(); }
       if (k === 'export') exportBackup();
       if (k === 'import') document.getElementById('importFile').click();
@@ -1684,7 +1665,7 @@
     return `<img src="${esc(src)}"${fb && fb !== src ? ` data-fb="${esc(fb)}"` : ''} alt="" loading="lazy" onerror="vfb(this)">`;
   }
   function sleeveHTML(it) {
-    return `<div class="sleeve" style="--h:${hue(it.title)}" data-w="${hue(it.id || it.title) % 4}" data-ini="${esc(initials(it.title))}">${imgTag(it.cover, it.coverFallback)}</div>`;
+    return `<div class="sleeve" style="--h:${hue(it.title)}" data-ini="${esc(initials(it.title))}">${imgTag(it.cover, it.coverFallback)}</div>`;
   }
   // Cor do vinil a partir da descrição da edição (ex.: "red vinyl", "vinil transparente")
   const VCOLORS = [
@@ -3270,12 +3251,12 @@
         <div class="spin">
           ${vin}
           <div class="base">
-            ${back ? `<div class="face back-out" data-w="${(hue(it.id || it.title) + 1) % 4}">${imgTag(back.large)}</div>`
+            ${back ? `<div class="face back-out">${imgTag(back.large)}</div>`
                    : `<div class="face back-out cardboard"><b>${esc(it.title)}</b>${esc(it.artist)}</div>`}
             ${g.open.length ? `<div class="face in-right" style="${inR}"></div>` : ''}
           </div>
           <div class="door">
-            <div class="face front" data-w="${hue(it.id || it.title) % 4}" ${ph}>${imgTag(frontSrc, frontFb)}</div>
+            <div class="face front" ${ph}>${imgTag(frontSrc, frontFb)}</div>
             ${g.open.length ? `<div class="face in-left" style="${inL}"></div>` : ''}
           </div>
           <span class="gf-shadow"></span>
