@@ -294,7 +294,7 @@
   .cf { --S: min(84vw, 340px); }
   .cf-stage {
     position: relative; height: var(--stageH, 560px); margin: 6px -20px 0;
-    perspective: 1400px; perspective-origin: 50% -10%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+    perspective: 1300px; perspective-origin: 50% -20%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
   }
   .cf-item {
     position: absolute; left: 50%; top: 0; width: var(--S); margin-left: calc(var(--S) / -2);
@@ -302,7 +302,7 @@
   }
   .cf-stage.dragging .cf-item { transition: none; }
   .cf-card { position: relative; border-radius: 12px; overflow: hidden; background: var(--c, #333);
-    box-shadow: 0 -12px 30px rgba(0,0,0,.32), 0 0 0 .5px rgba(0,0,0,.25); }
+    box-shadow: 0 -16px 34px rgba(0,0,0,.38), 0 0 0 .5px rgba(0,0,0,.25); }
   .cf-card::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--dim, 0); pointer-events: none; transition: opacity .35s; }
   .cf-stage.dragging .cf-card::after { transition: none; }
   .cf-tab { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 12px; color: var(--ct, #fff); font-size: 11.5px; white-space: nowrap;
@@ -1944,8 +1944,9 @@
   function measureCF() {
     cfEls = [...$cfStage.querySelectorAll('.cf-item')];
     const S = cfEls[0]?.offsetWidth || 300, Hc = cfEls[0]?.offsetHeight || S + 30, H = $cfStage.clientHeight;
-    const ANG = 34, proj = Hc * Math.cos(ANG * Math.PI / 180);
-    const Yf = Math.max(60, H - proj * 1.14 - 12);       // topo do disco da frente (a perspectiva aumenta a parte de baixo)
+    // Vista de cima: o topo da capa vem para perto e a parte de baixo se afasta
+    const ANG = -28, proj = Hc * Math.cos(ANG * Math.PI / 180);
+    const Yf = Math.max(60, H - proj * .84 - 18);        // topo do disco da frente (a perspectiva encolhe a parte de baixo)
     const G = Math.max(64, Math.min(130, Yf * .3)), R = .78; // distância até o de trás e quanto ela encolhe
     cfM = { S, Hc, H, ANG, Yf, G, R };
   }
