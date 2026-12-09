@@ -1977,7 +1977,7 @@
     const S = cfEls[0]?.offsetWidth || 300, Hc = cfEls[0]?.offsetHeight || S, H = $cfStage.clientHeight;
     // Fila contínua vista de cima: as capas se sobrepõem por igual, com o espaço entre elas
     // crescendo de leve para baixo (perspectiva). A selecionada fica um pouco acima do meio.
-    const ANG = -28, Ysel = Math.round(H * .42);
+    const ANG = -28, Ysel = Math.round(H * .336);
     const G0 = Math.max(34, Math.min(62, H * .085)), G = G0 * .4, Q = 1.16;   // capas bem juntas
     const LIFT = Math.round(Math.min(64, G0 * 1.05));      // quanto a selecionada sobe para fora da fila
     cfM = { S, Hc, H, ANG, Ysel, G, Q, LIFT };
