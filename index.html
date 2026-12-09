@@ -282,6 +282,15 @@
   .grid.bare .t, .grid.bare .a, .grid.bare .m { opacity: 0; max-height: 0; margin-top: 0; transform: translateY(-5px) scale(.97); transform-origin: 0 0;
     transition: opacity .16s ease, transform .3s var(--ease), max-height .42s var(--ease), margin-top .42s var(--ease); }
   @media (prefers-reduced-motion: reduce) { .grid, .card .t, .card .a, .card .m { transition: none !important; } }
+  /* Pinça na grade (celular): 1, 2 ou 3 discos por linha */
+  @media (max-width: 1023px) {
+    .grid.cols-1 { grid-template-columns: minmax(0, 1fr); row-gap: 30px; }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 10px; }
+    .grid.cols-3 .card .t { font-size: 12px; margin-top: 7px; }
+    .grid.cols-3 .card .a, .grid.cols-3 .card .m { font-size: 11px; }
+    .grid.cols-3.bare { row-gap: 10px; }
+  }
+  .grid.no-anim { transition: none !important; }
   .card .t { font-size: 14px; font-weight: 600; margin-top: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .a { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .m { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2181,6 +2190,63 @@
     requestAnimationFrame(follow);
   }
   $('#labelsBtn').addEventListener('click', () => setLabels(!showLabels));
+
+  /* ---------- Pinça na grade (celular): muda direto entre 1, 2 e 3 discos por linha ---------- */
+  const COLS_KEY = 'catalogo-vinis-colunas';
+  let gridCols = +localStorage.getItem(COLS_KEY) || 2;
+  function applyCols() {
+    const on = !isDesk();
+    $grid.classList.toggle('cols-1', on && gridCols === 1);
+    $grid.classList.toggle('cols-3', on && gridCols === 3);
+  }
+  applyCols();
+  mqDesk.addEventListener && mqDesk.addEventListener('change', applyCols);
+  function setCols(n, cx, cy) {
+    n = Math.max(1, Math.min(3, n));
+    if (n === gridCols || isDesk() || view !== 'grid') return;
+    const vh = window.innerHeight, inView = r => r.bottom > -40 && r.top < vh + 40;
+    const cards = [...$grid.querySelectorAll('.card')];
+    const before = new Map();
+    cards.forEach(c => { const r = c.getBoundingClientRect(); if (inView(r)) before.set(c, r); });
+    // A capa sob os dedos fica no mesmo lugar da tela
+    const anchor = document.elementFromPoint(cx, cy)?.closest('.card') || [...before.keys()][0];
+    const ay = anchor ? anchor.getBoundingClientRect().top : 0;
+    gridCols = n;
+    try { localStorage.setItem(COLS_KEY, String(n)); } catch (e) {}
+    $grid.classList.add('no-anim');
+    applyCols();
+    if (anchor) jumpTo(Math.max(0, window.scrollY + anchor.getBoundingClientRect().top - ay));
+    requestAnimationFrame(() => requestAnimationFrame(() => $grid.classList.remove('no-anim')));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ease = 'cubic-bezier(.2,.8,.2,1)';
+    cards.forEach(c => {
+      const r1 = c.getBoundingClientRect();
+      if (!inView(r1)) return;
+      const r0 = before.get(c);
+      if (!r0) { c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' }); return; }
+      const sc = r0.width / r1.width;
+      c.animate([
+        { transformOrigin: '0 0', transform: `translate(${r0.left - r1.left}px, ${r0.top - r1.top}px) scale(${sc})` },
+        { transformOrigin: '0 0', transform: 'none' }
+      ], { duration: 420, easing: ease });
+    });
+  }
+  let gp = null;
+  const tDist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1;
+  document.addEventListener('touchstart', e => {
+    gp = (e.touches.length === 2 && view === 'grid' && !isDesk() && !locked && $grid.contains(e.target)) ? { d0: tDist(e.touches) } : null;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!gp || e.touches.length !== 2) return;
+    e.preventDefault();   // a pinça é nossa: nada de rolar ou dar zoom
+    const d = tDist(e.touches), r = d / gp.d0;
+    const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2, cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    // Abrir os dedos = capas maiores (menos por linha); fechar = mais por linha. Um passo por vez.
+    if (r > 1.35) { setCols(gridCols - 1, cx, cy); gp.d0 = d; }
+    else if (r < .74) { setCols(gridCols + 1, cx, cy); gp.d0 = d; }
+  }, { passive: false });
+  document.addEventListener('touchend', e => { if (e.touches.length < 2) gp = null; }, { passive: true });
+  document.addEventListener('touchcancel', () => { gp = null; }, { passive: true });
 
   /* ---------- Painel de busca ---------- */
   const anyOverlay = () => $detail.classList.contains('open') || !$sheet.hidden || !$scanner.hidden || !!document.getElementById('stats') || !!document.getElementById('acct') || !!document.getElementById('settings');
