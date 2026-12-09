@@ -1904,7 +1904,38 @@
     const h = document.documentElement, prev = h.style.scrollBehavior;
     h.style.scrollBehavior = 'auto'; window.scrollTo(0, y); h.style.scrollBehavior = prev;
   }
-  // A roda do mouse fica com a rolagem do próprio navegador (já suave no Chrome, Safari e Edge)
+  // Roda do mouse na grade (computador): cada giro empurra a página, que continua deslizando
+  // e desacelera. Trackpads e telas de toque ficam com o embalo do próprio sistema.
+  (() => {
+    let goal = null, cur = 0, raf = 0, last = 0, broken = false;
+    const maxY = () => document.documentElement.scrollHeight - window.innerHeight;
+    const tick = now => {
+      const dt = Math.min(48, Math.max(0, now - last)); last = now;
+      // Posição própria em fração de pixel (o navegador arredonda o scrollY e travaria o final)
+      if (Math.abs(window.scrollY - cur) > 3) cur = window.scrollY;
+      const g = Math.max(0, Math.min(maxY(), goal));
+      cur += (g - cur) * (1 - Math.exp(-dt / 170));
+      if (Math.abs(g - cur) < 1.2) { jumpTo(Math.round(g)); raf = 0; goal = null; return; }
+      jumpTo(cur);
+      raf = requestAnimationFrame(tick);
+    };
+    const stop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; goal = null; };
+    window.addEventListener('wheel', e => {
+      if (broken || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || view !== 'grid' || locked) return;
+      const notch = e.deltaMode === 1 || (Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY) && !e.deltaX);
+      if (!notch) { stop(); return; }
+      if (canScroll(e.target, false, true)) return;
+      const step = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+      const from = goal !== null ? goal : window.scrollY;
+      goal = Math.max(0, Math.min(maxY(), from + step * 1.15));
+      e.preventDefault();
+      if (!raf) { cur = window.scrollY; last = performance.now(); raf = requestAnimationFrame(tick); }
+      // Prova de vida: se a página não andou nada, a roda volta a ser só do navegador
+      const y0 = window.scrollY;
+      setTimeout(() => { if (goal !== null && Math.abs(window.scrollY - y0) < 1 && Math.abs(goal - y0) > 4) { broken = true; stop(); } }, 220);
+    }, { passive: false });
+    ['pointerdown', 'keydown', 'touchstart'].forEach(t => window.addEventListener(t, stop, { passive: true }));
+  })();
 
   // Safari (iPhone) ignora o bloqueio de zoom da página: barra o gesto de pinça direto
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
@@ -1912,17 +1943,19 @@
   window.addEventListener('scroll', onScroll, { passive: true });
 
   function renderCF(list) {
+    // Redesenhos em segundo plano (capas, cores, sincronização) não interrompem um arrasto ou deslize
+    const moving = $cfStage.classList.contains('dragging');
     current = Math.max(0, Math.min(list.length - 1, current));
-    cfPos = current;
+    cfPos = moving ? Math.max(0, Math.min(list.length - 1, cfPos)) : current;
     const html = list.map((it, i) => `
       <div class="cf-item${i === current ? ' on' : ''}" data-i="${i}" data-id="${esc(it.id)}" style="${spineVars(it)}"><div class="cf-card"><div class="cf-art">${sleeveHTML(it)}</div></div></div>`).join('');
     fitCF();
-    if (!patchList($cfStage, html, '.cf-item', '.cf-art')) { layoutCF(); return; }
+    if (!patchList($cfStage, html, '.cf-item', '.cf-art')) { layoutCF(moving ? cfPos : undefined); return; }
     cfM = null;
     $cfStage.querySelectorAll('.cf-item').forEach(el => { el._tf = el._op = el._vis = el._z = el._on = el._dim = undefined; });
     // Redesenho sem animação: cada capa e disco já nasce no lugar
     $cfStage.classList.add('instant');
-    layoutCF();
+    layoutCF(moving ? cfPos : undefined);
     requestAnimationFrame(() => requestAnimationFrame(() => $cfStage.classList.remove('instant')));
     list.forEach(it => coverColor(it));
   }
@@ -2089,6 +2122,7 @@
   }
 
   function moveCF(step) {
+    cfStopGlide && cfStopGlide();
     const n = filtered().length;
     if (!n) return;
     const next = Math.max(0, Math.min(n - 1, current + step));
@@ -2209,9 +2243,10 @@
   });
   $cfStage.addEventListener('pointermove', e => {
     if (py === null) return;
-    const dy = e.clientY - py;
+    let dy = e.clientY - py;
     if (!pMoved && Math.abs(dy) < 8) return;
-    if (!pMoved) { pMoved = true; $cfStage.classList.add('dragging'); }
+    // Começa a contar daqui, para a fila não pular os 8 px de folga do toque
+    if (!pMoved) { pMoved = true; py = e.clientY; dy = 0; pStart = cfPos; $cfStage.classList.add('dragging'); }
     const n = filtered().length;
     let p = pStart - dy / CF_STEP;   // dedo para baixo: as capas de trás vêm para a frente
     if (p < 0) p = p / 3; if (p > n - 1) p = n - 1 + (p - n + 1) / 3;   // resistência nas pontas
@@ -2221,18 +2256,60 @@
     layoutCF(p);
     pHist.push([e.timeStamp, e.clientY]); if (pHist.length > 6) pHist.shift();
   });
+  // Inércia: a fila desliza até uma posição-alvo e desacelera sozinha (aproximação exponencial),
+  // então a velocidade do gesto continua depois de soltar e termina parada numa capa.
+  const CF_TAU = 190;
+  let cfGoal = null, cfRaf = 0, cfLast = 0, cfSnapT = 0;
+  const cfClamp = v => Math.max(0, Math.min(filtered().length - 1, v));
+  function cfGlideTo(goal) {
+    cfGoal = cfClamp(goal);
+    if (cfRaf) return;
+    $cfStage.classList.add('dragging');
+    cfLast = performance.now();
+    cfRaf = requestAnimationFrame(cfTick);
+  }
+  function cfTick(now) {
+    const dt = Math.min(48, Math.max(0, now - cfLast)); cfLast = now;
+    cfGoal = cfClamp(cfGoal);
+    cfPos += (cfGoal - cfPos) * (1 - Math.exp(-dt / CF_TAU));
+    const done = Math.abs(cfGoal - cfPos) < .01;
+    if (done) cfPos = cfGoal;
+    current = cfClamp(Math.round(cfPos));
+    layoutCF(cfPos);
+    if (done) { cfRaf = 0; cfGoal = null; $cfStage.classList.remove('dragging'); return; }
+    cfRaf = requestAnimationFrame(cfTick);
+  }
+  function cfStopGlide() {
+    clearTimeout(cfSnapT);
+    if (!cfRaf) return false;
+    cancelAnimationFrame(cfRaf); cfRaf = 0; cfGoal = null;
+    $cfStage.classList.remove('dragging');
+    return true;
+  }
+  let pCaught = false;
+  $cfStage.addEventListener('pointerdown', () => {
+    // Pegar a fila em movimento a segura; no finalzinho do deslize, o toque vale como toque normal
+    const rem = cfRaf ? Math.abs(cfGoal - cfPos) : 0, goal = cfGoal;
+    if (!cfStopGlide()) { pCaught = false; return; }
+    pCaught = rem > .15;
+    if (!pCaught) { cfPos = current = cfClamp(Math.round(goal)); layoutCF(cfPos); }
+  }, true);
   const endDrag = e => {
     if (py === null) return;
     py = null;
-    $cfStage.classList.remove('dragging');
     if (pMoved) {
-      // Embalo: um gesto rápido passa várias capas
-      const [t0, y0] = pHist[0], v = pHist.length > 1 ? (e.clientY - y0) / Math.max(1, e.timeStamp - t0) : 0;
-      const n = filtered().length;
-      current = Math.max(0, Math.min(n - 1, Math.round(cfPos - v * 180 / CF_STEP)));
-      layoutCF();
+      // Velocidade dos últimos ~100 ms; se o dedo parou antes de soltar, não há embalo
+      const t1 = e.timeStamp, y1 = e.clientY;
+      const recent = pHist.filter(([t]) => t1 - t <= 100);
+      const [t0, y0] = recent[0] || [t1, y1];
+      const v = t1 - t0 > 8 ? -(y1 - y0) / (t1 - t0) / CF_STEP : 0;   // capas por ms
+      const vv = Math.max(-.06, Math.min(.06, v));
+      cfGlideTo(Math.round(cfPos + vv * CF_TAU * 1.15));
       return;
     }
+    $cfStage.classList.remove('dragging');
+    // Tocar durante o deslize só segura a fila na capa mais próxima
+    if (pCaught) { current = cfClamp(Math.round(cfPos)); layoutCF(); return; }
     // Toque: o cartão tocado (o de cima na fila naquele ponto)
     const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cf-item');
     if (!hit) return;
@@ -2241,16 +2318,25 @@
     else { current = i; layoutCF(); }
   };
   $cfStage.addEventListener('pointerup', endDrag);
-  $cfStage.addEventListener('pointercancel', () => { if (py !== null) { py = null; $cfStage.classList.remove('dragging'); layoutCF(); } });
-  let wheelAcc = 0, wheelT = 0;
+  $cfStage.addEventListener('pointercancel', () => { if (py !== null) { py = null; $cfStage.classList.remove('dragging'); cfGlideTo(Math.round(cfPos)); } });
   $cfStage.addEventListener('wheel', e => {
     e.preventDefault();
-    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-    if (e.timeStamp - wheelT > 250) wheelAcc = 0;
-    wheelT = e.timeStamp; wheelAcc += d;
-    while (Math.abs(wheelAcc) >= 60) { moveCF(wheelAcc > 0 ? 1 : -1); wheelAcc -= Math.sign(wheelAcc) * 60; }
+    let d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (!d) return;
+    const base = cfGoal !== null ? cfGoal : cfPos;
+    const notch = e.deltaMode === 1 || (Math.abs(d) >= 50 && Number.isInteger(d));
+    clearTimeout(cfSnapT);
+    if (notch) {
+      // Mouse de roda: cada clique anda uma capa, com deslize
+      const k = e.deltaMode === 1 ? Math.max(1, Math.round(Math.abs(d) / 3)) : Math.max(1, Math.round(Math.abs(d) / 100));
+      cfGlideTo(Math.round(base) + Math.sign(d) * k);
+    } else {
+      // Trackpad: acompanha o gesto (que já tem embalo próprio) e encaixa numa capa ao parar
+      cfGlideTo(base + d / 60);
+      cfSnapT = setTimeout(() => cfGlideTo(Math.round(cfGoal !== null ? cfGoal : cfPos)), 140);
+    }
   }, { passive: false });
-  $cfSlider.addEventListener('input', () => { current = +$cfSlider.value; layoutCF(); });
+  $cfSlider.addEventListener('input', () => { cfStopGlide(); current = +$cfSlider.value; layoutCF(); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !$sheet.hidden && $scanner.hidden) { e.preventDefault(); closeSheet(); return; }
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
