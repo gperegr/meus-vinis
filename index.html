@@ -320,7 +320,7 @@
   }
   .cf-item {
     position: absolute; left: 50%; top: 0; width: var(--S); margin-left: calc(var(--S) / -2);
-    transform-origin: 50% 0; transition: transform .5s cubic-bezier(.2,.8,.2,1), clip-path .5s cubic-bezier(.2,.8,.2,1), visibility 0s linear .5s; will-change: transform;
+    transform-origin: 50% 0; transition: transform .5s cubic-bezier(.2,.8,.2,1), visibility 0s linear .5s; will-change: transform;
   }
   .cf-stage.dragging .cf-item { transition: none; }
   .cf-card { position: relative; border-radius: 3px; overflow: hidden; background: var(--c, #333);
@@ -2068,7 +2068,7 @@
     const LIFT = Math.round(Math.min(64, G0 * 1.05));      // quanto a selecionada sobe para fora da fila
     // Desalinho sutil e fixo por disco (mesmo id = mesmo desvio), para a fila não ficar perfeita demais
     const jit = id => { let h = 2166136261; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-      const r = k => (((h = Math.imul(h ^ (h >>> 13), 1274126177)) >>> 0) / 4294967296 - .5) * 2 * k; return [r(1.2), r(2), r(.3)]; };   // ~1 px de lado, até 2 px de altura e ~0,3° de giro
+      const r = k => (((h = Math.imul(h ^ (h >>> 13), 1274126177)) >>> 0) / 4294967296 - .5) * 2 * k; return [r(2), r(2), r(.6)]; };   // até 2 px em x e y e ~0,6° de giro
     const J = cfEls.map(el => jit(el.dataset.id));
     cfM = { S, Hc, H, ANG, Ysel, G, Q, LIFT, J };
   }
@@ -2079,9 +2079,6 @@
     if (pos === undefined) pos = cfPos = current;
     if (!cfM || cfEls.length !== list.length || !cfEls[0]?.isConnected) measureCF();
     const { H, LIFT, Hc } = cfM;
-    const P = 1300, OY = -.2 * H, RAD = Math.PI / 180, S2 = cfM.S / 2;
-    // 1ª passada: posição natural de cada capa visível
-    const V = [];
     cfEls.forEach((el, i) => {
       const d = i - pos;           // d < 0: atrás (acima); d > 0: à frente (abaixo)
       const y0 = cfY(d);
@@ -2089,39 +2086,16 @@
       // Leve destaque: a selecionada sobe um pouco na fila e cresce bem de leve
       const sel = Math.max(0, 1 - Math.abs(d)), y = y0 - sel * LIFT, sc = 1 + sel * .025;
       const z = -Math.max(0, -d) * 34 + Math.max(0, d) * 18;
+      const dim = d < 0 ? Math.min(.32, -d * .045) : 0;
       // Ângulo muda ao passar: as de baixo são vistas de cima (topo vindo para você), vão ficando
       // de frente ao subir, a selecionada fica de frente e, depois do destaque, deitam para trás
       const ang = d >= 0 ? -3 - 50 * (1 - Math.pow(.62, d)) : -3 + 58 * (1 - Math.pow(.7, -d));
-      // Ao deitar para trás a base viria para perto: empurra para trás o quanto a base avançaria
-      const zz = ang > 0 ? z - Hc * Math.sin(ang * RAD) : z;
+      // Ao deitar para trás a base viria para perto e a capa ficaria mais larga que as da frente:
+      // empurra para trás o quanto a base avançaria
+      const zz = ang > 0 ? z - Hc * Math.sin(ang * Math.PI / 180) : z;
       const [jx, jy, jr] = cfM.J[i] || [0, 0, 0], jk = 1 - sel * .6;   // o destaque fica um pouco mais alinhado
-      V.push({ el, i, d, sel, y: y + jy * jk, sc, zz, ang, jx: jx * jk, jr: jr * jk });
-    });
-    // 2ª passada, da frente para trás: nada de uma capa pode aparecer pelas laterais da que está na
-    // frente dela (só por cima). A parte de cada capa que fica escondida sob a da frente é recortada,
-    // e, na linha onde a da frente começa, a de trás não pode ser mais larga que ela.
-    const proj = (c, v) => { const z = c.zz + v * c.sc * Math.sin(c.ang * RAD), k = P / (P - z);
-      return { Y: OY + (c.y + v * c.sc * Math.cos(c.ang * RAD) - OY) * k, w: S2 * c.sc * k }; };
-    const rowOf = (c, Y) => {   // v da capa c cuja linha na tela é Y (busca binária; Y cresce com v)
-      let lo = 0, hi = Hc; for (let n = 0; n < 16; n++) { const mid = (lo + hi) / 2; if (proj(c, mid).Y < Y) lo = mid; else hi = mid; } return (lo + hi) / 2;
-    };
-    V.forEach(c => c.cut = 0);
-    for (let n = V.length - 1; n > 0; n--) {
-      const f = V[n], b = V[n - 1];
-      const fTop = proj(f, 0);
-      if (proj(b, Hc).Y <= fTop.Y) continue;   // a de trás nem chega por baixo da da frente
-      const vb = rowOf(b, fTop.Y);
-      b.cut = Math.max(0, Hc - vb - 10);       // recorta o que fica escondido (com folga sob a da frente)
-      const m = Math.abs(f.jx - b.jx) + (Math.abs(f.jr) + Math.abs(b.jr)) * RAD * 12 + .6;
-      const wb = proj(b, Math.min(Hc, vb + 10)).w, wf = fTop.w;
-      if (wb > wf - m) b.sc *= (wf - m) / wb;
-    }
-    V.forEach(({ el, i, d, y, sc, zz, ang, jx, jr, cut }) => {
-      const dim = d < 0 ? Math.min(.32, -d * .045) : 0;
-      const tf = `translate3d(${jx.toFixed(1)}px,${y.toFixed(1)}px,${zz.toFixed(1)}px) rotateX(${ang.toFixed(2)}deg) rotateZ(${jr.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+      const tf = `translate3d(${(jx * jk).toFixed(1)}px,${(y + jy * jk).toFixed(1)}px,${zz.toFixed(1)}px) rotateX(${ang.toFixed(2)}deg) rotateZ(${(jr * jk).toFixed(2)}deg) scale(${sc.toFixed(4)})`;
       if (el._tf !== tf) { el._tf = tf; el.style.transform = tf; }
-      const cp = cut > .5 ? `inset(-40px -40px ${cut.toFixed(1)}px -40px)` : 'inset(-40px)';
-      if (el._cp !== cp) { el._cp = cp; el.style.clipPath = cp; }
       const dm = dim.toFixed(3); if (el._dim !== dm) { el._dim = dm; el.style.setProperty('--dim', dm); }
       if (el._vis !== 1) { el._vis = 1; el.style.visibility = ''; el.style.opacity = ''; }
       const zi = 1000 + i; if (el._z !== zi) { el._z = zi; el.style.zIndex = zi; }
