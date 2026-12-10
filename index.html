@@ -499,25 +499,39 @@
 
   /* Organizar no celular: bandeja que sobe da borda de baixo, com alça para puxar e fechar */
   .menu.org { padding: 0; }
-  /* Editor do disco (cor e estilo) */
-  .vd-prev { display: grid; place-items: center; padding: 8px 0 2px; }
-  .vd-prev .vinyl { position: relative; width: min(46vw, 176px); box-shadow: 0 10px 28px rgba(0,0,0,.28); }
-  .vd-models { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .vd-m { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 2px 8px; border-radius: 14px; font-size: 11.5px; font-weight: 500; color: var(--muted);
-    background: color-mix(in srgb, var(--text) 5%, transparent); transition: color .2s, box-shadow .2s; }
-  .vd-m.on { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); }
-  .vd-m .vinyl { position: relative; width: 42px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
-  .vd-sw { display: flex; flex-wrap: wrap; gap: 9px; padding: 2px; }
-  .vd-sw button, .vd-custom { position: relative; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); flex-shrink: 0; }
-  .vd-sw button.on::after, .vd-custom.on::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--text); }
+  /* Editor do disco (cor e estilo): enxuto, com cores que mudam suavemente e seções que dobram sem saltos */
+  @property --vb { syntax: '<color>'; inherits: true; initial-value: #171717; }
+  @property --v2 { syntax: '<color>'; inherits: true; initial-value: #161616; }
+  .vd .org-box { padding-bottom: calc(var(--sab) + 18px); }
+  .vd-prev { position: relative; display: grid; place-items: center; height: 150px; margin: 2px 0 14px; }
+  .vd-prev .vinyl { position: relative; width: 140px; box-shadow: 0 10px 26px rgba(0,0,0,.26); }
+  .vd-prev .vinyl, .vd-m .vinyl { transition: --vb .35s ease, --v2 .35s ease; }
+  .vd-prev .vd-ghost { position: absolute; inset: 0; margin: auto; pointer-events: none; animation: vdFade .32s ease forwards; }
+  @keyframes vdFade { to { opacity: 0; } }
+  .vd-models { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 7px 18px 4px; scroll-snap-type: x proximity; }
+  .vd-models::-webkit-scrollbar { display: none; }
+  .vd-models, .vd-sw { -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent); }
+  @media (min-width: 1024px) { .vd-models, .vd-sw { margin: 0 -16px; padding-left: 16px; padding-right: 16px; } }
+  .vd-m { flex: 0 0 auto; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); scroll-snap-align: center;
+    transition: color .25s; }
+  .vd-m .vinyl { position: relative; width: 44px; box-shadow: 0 2px 6px rgba(0,0,0,.22); transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s, --vb .35s ease, --v2 .35s ease; }
+  .vd-m.on { color: var(--text); font-weight: 600; }
+  .vd-m.on .vinyl { transform: scale(1.1); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text), 0 4px 10px rgba(0,0,0,.2); }
+  .vd-fold { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows .34s cubic-bezier(.2,.8,.2,1), opacity .25s ease; }
+  .vd-fold > div { overflow: hidden; min-height: 0; }
+  .vd-fold.off { grid-template-rows: 0fr; opacity: 0; }
+  .vd-lbl { font-size: 12px; color: var(--muted); margin: 16px 0 8px; }
+  .vd-sw { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px; padding: 4px 18px; }
+  .vd-sw::-webkit-scrollbar { display: none; }
+  .vd-sw button, .vd-custom { position: relative; flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
+    transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .vd-sw button.on, .vd-custom.on { transform: scale(.82); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12), 0 0 0 3px var(--surface), 0 0 0 4.5px var(--text); }
   .vd-custom { background: conic-gradient(#f33, #fd3, #3d6, #3cf, #36f, #c3f, #f33); }
   .vd-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
-  .vd-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; padding: 2px 2px 0; }
-  .vd-auto { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; font-size: 14px; font-weight: 500;
-    background: color-mix(in srgb, var(--text) 5%, transparent); }
-  .vd-auto small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; margin-top: 3px; }
-  .vd-auto.on { box-shadow: inset 0 0 0 1.5px var(--text); }
-  .vd-sec[hidden] { display: none; }
+  .vd-foot { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .vd-chip { padding: 7px 13px; border-radius: 999px; font-size: 13px; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); transition: color .2s, background .2s, box-shadow .2s; }
+  .vd-chip.on { color: var(--surface); background: var(--text); box-shadow: none; }
+  .vd-chip[hidden] { display: none; }
   .menu.org .org-box { max-width: none; border-radius: 26px 26px 0 0; padding: 0 18px calc(var(--sab) + 14px); animation: trayUp .34s cubic-bezier(.2,.8,.2,1);
     transition: transform .28s cubic-bezier(.2,.8,.2,1); touch-action: none; box-shadow: 0 -10px 40px rgba(0,0,0,.18); }
   .org-grab { width: 38px; height: 5px; border-radius: 3px; margin: 8px auto 0; background: color-mix(in srgb, var(--text) 18%, transparent); }
@@ -3733,12 +3747,13 @@
   function openDiscEditor(it, anchor) {
     const auto = autoDisc(it);
     let d = { ...(discOf(it) || { s: 'black' }) };
-    const mini = st => {
-      const x = { ...d, s: st };
-      if (st !== 'black' && st !== 'pic' && !x.a) { x.a = '#E0679A'; x.b = '#6A3FA0'; }
-      if (DISC_TWO.has(st) && !x.b) x.b = '#161616';
-      return `<div class="vinyl${vinylCls(it, x)}" style="${vinylVars(it, x)}"><span class="label" style="${labelStyle(it)}"></span></div>`;
+    const withDefaults = (x, st) => {
+      x = { ...x, s: st };
+      if (st !== 'black' && st !== 'pic' && !x.a) x.a = '#E0679A';
+      if (DISC_TWO.has(st) && !x.b) x.b = x.a === '#6A3FA0' ? '#E0679A' : '#6A3FA0';
+      return x;
     };
+    const disc = (x, cls = '') => `<div class="vinyl${cls}${vinylCls(it, x)}" style="${vinylVars(it, x)}"><span class="label" style="${labelStyle(it)}"></span></div>`;
     const sw = k => `${DISC_SW.map(c => `<button data-sw="${k}" data-c="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}
       <label class="vd-custom" data-cu="${k}" aria-label="Outra cor"><input type="color" data-ci="${k}"></label>`;
     document.getElementById('aSheet')?.remove();
@@ -3747,32 +3762,40 @@
     m.innerHTML = `<div class="menu-box org-box" role="dialog" aria-label="Cor e estilo do disco">
       <div class="org-grab" aria-hidden="true"></div>
       <div class="org-head"><b>Disco</b><button class="org-x" data-x aria-label="Fechar"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
-      <div class="vd-prev"></div>
-      <div class="org-sec"><h4>Modelo</h4><div class="vd-models">${DISC_STYLES.map(([k, l]) => `<button class="vd-m" data-m="${k}"><span class="vd-mini"></span>${l}</button>`).join('')}</div></div>
-      <div class="org-sec vd-sec" data-sec="a"><h4 data-la>Cor</h4><div class="vd-sw">${sw('a')}</div></div>
-      <div class="org-sec vd-sec" data-sec="b"><h4>Segunda cor</h4><div class="vd-sw">${sw('b')}</div></div>
-      <div class="org-sec vd-sec" data-sec="t"><div class="vd-row"><span>Translúcido</span><button class="switch" data-t role="switch" aria-label="Translúcido"></button></div></div>
-      ${auto ? `<div class="org-sec"><button class="vd-auto" data-auto>Usar o que o Discogs informa<small>${esc(it.disambiguation)}</small></button></div>` : ''}
+      <div class="vd-prev">${disc(d)}</div>
+      <div class="vd-models">${DISC_STYLES.map(([k, l]) => `<button class="vd-m" data-m="${k}">${disc(withDefaults(d, k))}<span>${l}</span></button>`).join('')}</div>
+      <div class="vd-fold" data-f="a"><div><div class="vd-lbl" data-la>Cor</div><div class="vd-sw">${sw('a')}</div></div></div>
+      <div class="vd-fold" data-f="b"><div><div class="vd-lbl" data-lb>Segunda cor</div><div class="vd-sw">${sw('b')}</div></div></div>
+      <div class="vd-foot">
+        <button class="vd-chip" data-t>Translúcido</button>
+        ${auto ? `<button class="vd-chip" data-auto title="${esc(it.disambiguation)}">Automático (Discogs)</button>` : ''}
+      </div>
     </div>`;
+    const prev = m.querySelector('.vd-prev');
     const paint = () => {
       const st = d.s, colored = st !== 'black' && st !== 'pic';
-      m.querySelector('.vd-prev').innerHTML = `<div class="vinyl${vinylCls(it, d)}" style="${vinylVars(it, d)}"><span class="label" style="${labelStyle(it)}"></span></div>`;
-      m.querySelectorAll('.vd-m').forEach(b => { b.classList.toggle('on', b.dataset.m === st); b.querySelector('.vd-mini').innerHTML = mini(b.dataset.m); });
-      m.querySelector('[data-sec="a"]').hidden = !colored;
-      m.querySelector('[data-sec="b"]').hidden = !DISC_TWO.has(st);
-      m.querySelector('[data-sec="t"]').hidden = !colored;
-      m.querySelector('[data-la]').textContent = DISC_TWO.has(st) ? (st === 'split' ? 'Primeira metade' : st === 'cic' ? 'Borda' : 'Cor de fundo') : 'Cor';
-      if (st === 'cic') m.querySelector('[data-sec="b"] h4').textContent = 'Centro';
-      else if (st === 'split') m.querySelector('[data-sec="b"] h4').textContent = 'Segunda metade';
-      else m.querySelector('[data-sec="b"] h4').textContent = st === 'splatter' ? 'Respingos' : st === 'burst' ? 'Raios' : 'Manchas';
+      // Prévia: cores mudam com transição; troca de modelo faz um cruzamento suave
+      const pv = prev.querySelector('.vinyl:not(.vd-ghost)');
+      if ((pv.className.match(/p-\w+/) || [''])[0] !== vinylCls(it, d).trim()) {
+        const g = pv.cloneNode(true); g.classList.add('vd-ghost'); prev.appendChild(g);
+        g.addEventListener('animationend', () => g.remove());
+      }
+      paintVinyl(pv, it, d);
+      m.querySelectorAll('.vd-m').forEach(b => { b.classList.toggle('on', b.dataset.m === st); paintVinyl(b.querySelector('.vinyl'), it, withDefaults(d, b.dataset.m)); });
+      m.querySelector('[data-f="a"]').classList.toggle('off', !colored);
+      m.querySelector('[data-f="b"]').classList.toggle('off', !DISC_TWO.has(st));
+      const la = { split: 'Primeira metade', cic: 'Borda' }[st] || (DISC_TWO.has(st) ? 'Fundo' : 'Cor');
+      const lb = { split: 'Segunda metade', cic: 'Centro', splatter: 'Respingos', burst: 'Raios', marble: 'Manchas' }[st];
+      m.querySelector('[data-la]').textContent = la;
+      if (lb) m.querySelector('[data-lb]').textContent = lb;
       ['a', 'b'].forEach(k => {
         const cur = String(d[k] || '').toUpperCase(); let hit = false;
         m.querySelectorAll(`[data-sw="${k}"]`).forEach(b => { const on = b.dataset.c.toUpperCase() === cur; hit = hit || on; b.classList.toggle('on', on); });
-        const cu = m.querySelector(`[data-cu="${k}"]`); cu.classList.toggle('on', !!cur && !hit);
-        if (cur && !hit) cu.style.background = cur; else cu.style.background = '';
+        const cu = m.querySelector(`[data-cu="${k}"]`), custom = !!cur && !hit;
+        cu.classList.toggle('on', custom); cu.style.background = custom ? cur : '';
         if (/^#[0-9A-F]{6}$/.test(cur)) cu.querySelector('input').value = cur.toLowerCase();
       });
-      const tg = m.querySelector('[data-t]'); tg.classList.toggle('on', !!d.t); tg.setAttribute('aria-checked', !!d.t);
+      const tg = m.querySelector('[data-t]'); tg.hidden = !colored; tg.classList.toggle('on', !!d.t);
       m.querySelector('[data-auto]')?.classList.toggle('on', !it.disc);
     };
     const commit = (manual = true) => {
@@ -3791,18 +3814,18 @@
       if (dragged) { dragged = false; return; }
       if (e.target === m || e.target.closest('[data-x]')) return close();
       const mb = e.target.closest('[data-m]'), sb = e.target.closest('[data-sw]');
-      if (mb) {
-        d.s = mb.dataset.m;
-        if (d.s !== 'black' && d.s !== 'pic' && !d.a) d.a = '#E0679A';
-        if (DISC_TWO.has(d.s) && !d.b) d.b = d.a === '#6A3FA0' ? '#E0679A' : '#6A3FA0';
-        commit();
-      } else if (sb) { d[sb.dataset.sw] = sb.dataset.c; commit(); }
+      if (mb) { if (mb.dataset.m !== d.s) { d = withDefaults(d, mb.dataset.m); commit(); } }
+      else if (sb) { d[sb.dataset.sw] = sb.dataset.c; commit(); }
       else if (e.target.closest('[data-t]')) { d.t = !d.t; commit(); }
-      else if (e.target.closest('[data-auto]')) { d = { ...(auto || { s: 'black' }) }; commit(false); }
+      else if (e.target.closest('[data-auto]')) { if (it.disc) { d = { ...(auto || { s: 'black' }) }; commit(false); } }
     });
     m.addEventListener('input', e => { const k = e.target.dataset.ci; if (k) { d[k] = e.target.value.toUpperCase(); commit(); } });
     document.body.appendChild(m);
+    // Estado inicial sem animação (nada desliza ao abrir)
+    m.querySelectorAll('.vd-fold').forEach(f => f.style.transition = 'none');
     paint();
+    requestAnimationFrame(() => requestAnimationFrame(() => m.querySelectorAll('.vd-fold').forEach(f => f.style.transition = '')));
+    m.querySelector('.vd-m.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
     const box = m.querySelector('.org-box');
     if (isDesk()) {
       // Computador: aparece junto do botão, acima dele se não couber embaixo
@@ -3812,7 +3835,7 @@
       box.style.setProperty('--py', py + 'px');
     }
     let dragged = false, y0 = null, dy = 0;
-    box.addEventListener('pointerdown', e => { if (isDesk() || (e.target.closest('button, label, input') && !e.target.closest('.org-grab')) || box.scrollTop > 0) return; y0 = e.clientY; dy = 0; box.style.transition = 'none'; });
+    box.addEventListener('pointerdown', e => { if (isDesk() || (e.target.closest('button, label, input, .vd-models, .vd-sw') && !e.target.closest('.org-grab')) || box.scrollTop > 0) return; y0 = e.clientY; dy = 0; box.style.transition = 'none'; });
     box.addEventListener('pointermove', e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); if (dy > 4) dragged = true; box.style.transform = `translateY(${dy}px)`; });
     const endDrag = () => {
       if (y0 === null) return; y0 = null; box.style.transition = '';
@@ -3821,7 +3844,6 @@
     };
     box.addEventListener('pointerup', endDrag); box.addEventListener('pointercancel', endDrag);
   }
-
   // Organizar: ordem, grupos e estatísticas
   function openOrganize() {
     const ic = d => `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
