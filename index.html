@@ -521,6 +521,7 @@
   .st-vv { display: flex; flex-direction: column; align-items: flex-end; flex: 0 0 auto; }
   .st-vv b { font-size: 14px; } .st-vv em { font-style: normal; font-size: 11px; color: #3F7F86; }
   /* Valor e onde comprar */
+  .d-val { display: block; padding: 0; text-align: left; color: inherit; font: inherit; }
   .d-val span { opacity: .7; }
   .d-val.wait { opacity: .6; }
   .d-shop { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 9px 16px 9px 13px; border-radius: 999px; font-size: 14px; font-weight: 600;
@@ -883,10 +884,8 @@
     #stats .sheet-body { padding: 4px 28px 28px; }
     .st-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
     .st-grid .full { grid-column: 1 / -1; }
-    .st-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "big shelf" "facts shelf"; column-gap: 36px; align-items: center; }
-    .st-hero .st-big { grid-area: big; }
-    .st-hero .st-shelf { grid-area: shelf; margin: 0; }
-    .st-hero .st-facts { grid-area: facts; justify-content: flex-start; gap: 28px; }
+    .st-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 36px; flex-wrap: wrap; }
+    .st-hero .st-facts { justify-content: flex-end; gap: 28px; margin: 0; }
     .st-big b { font-size: 84px; letter-spacing: -3.5px; }
     .st-spine { height: 18px; font-size: 10px; }
     .st-strip { margin: 0; padding: 0 0 6px; }
@@ -2691,7 +2690,13 @@
     const wait = dgLast + 1100 - Date.now();
     if (wait > 0) await sleep(wait);
     dgLast = Date.now();
-    const r = await fetch(DG + path + (path.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(dgToken()), { headers: { Accept: 'application/json' } });
+    const url = DG + path + (path.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(dgToken());
+    let r = await fetch(url, { headers: { Accept: 'application/json' } });
+    // Limite de 60 consultas por minuto: espera e tenta de novo
+    for (let k = 0; r.status === 429 && k < 3; k++) {
+      await sleep(15000 * (k + 1)); dgLast = Date.now();
+      r = await fetch(url, { headers: { Accept: 'application/json' } });
+    }
     if (r.status === 401) { const e = new Error('Discogs 401'); e.auth = true; throw e; }
     if (!r.ok) throw new Error('Discogs ' + r.status);
     return r.json();
@@ -2784,7 +2789,8 @@
   // o código de barras ou, por último, artista + título em vinil
   async function dgReleaseOf(it) {
     if (it.dg) return it.dg;
-    if (it.dgv) return it.dgv > 0 ? it.dgv : 0;
+    if (it.dgv > 0) return it.dgv;
+    if (it.dgv === -1 && it.dgvT && Date.now() - it.dgvT < VAL_TTL) return 0;   // não achou há pouco
     let id = 0, bc = '';
     try {
       const r = await mb(`/release/${it.id}?inc=url-rels`);
@@ -2792,13 +2798,24 @@
       const u = (r.relations || []).map(x => x.url?.resource || '').find(x => /discogs\.com\/release\/\d+/.test(x));
       if (u) id = +u.match(/release\/(\d+)/)[1];
     } catch (e) {}
-    if (!id && bc) try { const j = await dg(`/database/search?type=release&barcode=${encodeURIComponent(bc)}&per_page=5`); id = j.results?.[0]?.id || 0; } catch (e) { if (e.auth) throw e; }
+    if (!id && bc) for (const v of barcodeVariants(bc)) {
+      if (id) break;
+      try { const j = await dg(`/database/search?type=release&barcode=${encodeURIComponent(v)}&per_page=5`); id = j.results?.[0]?.id || 0; } catch (e) { if (e.auth) throw e; }
+    }
+    const pick = rs => (rs.find(x => it.country && (DG_COUNTRY[x.country] || x.country) === it.country && String(x.year || '') === String(it.year || ''))
+      || rs.find(x => String(x.year || '') === String(it.year || '')) || rs[0])?.id || 0;
+    const plain = t => String(t || '').replace(/\s*[\(\[][^\)\]]*(remaster|deluxe|edition|edição|version|anniversary|mono|stereo)[^\)\]]*[\)\]]/ig, '').trim();
+    const various = /^(various|vários|varios)/i.test(it.artist || '');
     if (!id) try {
-      const j = await dg(`/database/search?type=release&format=Vinyl&artist=${encodeURIComponent(it.artist)}&release_title=${encodeURIComponent(it.title)}&per_page=10`);
-      const rs = j.results || [];
-      id = (rs.find(x => it.country && (DG_COUNTRY[x.country] || x.country) === it.country && String(x.year || '') === String(it.year || '')) || rs[0])?.id || 0;
+      const j = await dg(`/database/search?type=release&format=Vinyl${various ? '' : `&artist=${encodeURIComponent(it.artist)}`}&release_title=${encodeURIComponent(plain(it.title))}&per_page=10`);
+      id = pick(j.results || []);
+    } catch (e) { if (e.auth) throw e; }
+    if (!id) try {   // última tentativa: busca livre
+      const j = await dg(`/database/search?type=release&format=Vinyl&q=${encodeURIComponent(`${various ? '' : it.artist} ${plain(it.title)}`.trim())}&per_page=10`);
+      id = pick(j.results || []);
     } catch (e) { if (e.auth) throw e; }
     it.dgv = id || -1;
+    if (!id) it.dgvT = Date.now(); else delete it.dgvT;
     if (bc && !it.bc) it.bc = bc;
     return id;
   }
@@ -2817,10 +2834,24 @@
       if (ks.length) { const vs = (await Promise.all(ks.map(x => toBRL(x.value, x.currency)))).filter(x => x != null); if (vs.length) { v = vs.reduce((a, b) => a + b, 0) / vs.length; src = 'sug'; } }
     } catch (e) { if (e.auth) throw e; sugOff = true; }
     if (v == null) v = lo;
+    // Sem cópias desta edição à venda: usa o menor preço de outra edição em vinil do mesmo álbum
+    if (v == null) try {
+      const rel = await dg(`/releases/${id}`);
+      if (rel.master_id) {
+        const vs = await dg(`/masters/${rel.master_id}/versions?format=Vinyl&per_page=40&sort=released`);
+        let best = null;
+        for (const x of (vs.versions || []).filter(x => x.id !== id).slice(0, 6)) {
+          const s2 = await dg(`/marketplace/stats/${x.id}?curr_abbr=BRL`);
+          if (s2.lowest_price) { const b = await toBRL(s2.lowest_price.value, s2.lowest_price.currency); if (b != null && (best == null || b < best)) best = b; }
+        }
+        if (best != null) { v = best; src = 'other'; }
+      }
+    } catch (e) { if (e.auth) throw e; }
     return { id, v: v == null ? null : Math.round(v), lo: lo == null ? null : Math.round(lo), n: st.num_for_sale || 0, src, t: Date.now() };
   }
   const VAL_TTL = 14 * 864e5;
-  const needsVal = it => !it.val || Date.now() - (it.val.t || 0) > VAL_TTL;
+  // Erros tentam de novo em 1 h; valor digitado à mão não é substituído
+  const needsVal = it => !it.val || (!it.val.v && !it.val.why && it.val.s !== 'man') || (it.val.s !== 'man' && Date.now() - (it.val.t || 0) > (it.val.why === 'err' ? 36e5 : VAL_TTL));
   let valBusy = false, valFirst = null;
   async function pumpValues() {
     if (valBusy || !dgToken() || !navigator.onLine) return;
@@ -2830,8 +2861,10 @@
         const it = (valFirst && collection.includes(valFirst) && needsVal(valFirst)) ? valFirst : collection.find(needsVal);
         valFirst = null;
         if (!it) break;
-        try { const p = await priceOf(it); it.val = p ? { v: p.v, lo: p.lo, n: p.n, s: p.src, t: p.t } : { v: null, t: Date.now() }; }
-        catch (e) { if (e.auth) break; it.val = { v: null, t: Date.now() - VAL_TTL + 864e5 }; }   // erro: tenta de novo amanhã
+        try {
+          const p = await priceOf(it);
+          it.val = !p ? { v: null, why: 'nf', t: Date.now() } : p.v == null ? { v: null, why: 'none', t: Date.now() } : { v: p.v, lo: p.lo, n: p.n, s: p.src, t: p.t };
+        } catch (e) { if (e.auth) break; it.val = { v: null, why: 'err', t: Date.now() }; }
         save();
         if (dItem === it) refreshValLine(it);
         document.getElementById('stats') && document.dispatchEvent(new Event('vals'));
@@ -2839,12 +2872,30 @@
     } finally { valBusy = false; }
   }
   function valLine(it) {
-    if (inWish(it)) return '';
-    const v = it.val?.v;
-    if (v) return `<div class="p d-val">Vale cerca de ${brl(v)} <span>· Discogs</span></div>`;
-    if (dgToken() && needsVal(it)) return '<div class="p d-val wait">Estimando valor…</div>';
-    return '';
+    if (inWish(it) || !dgToken()) return '';
+    const v = it.val?.v, why = it.val?.why;
+    const src = { man: 'definido por você', other: 'outra edição no Discogs' }[it.val?.s] || 'Discogs';
+    const txt = v ? `Vale cerca de ${brl(v)} <span>· ${src}</span>`
+      : needsVal(it) && why !== 'err' ? 'Estimando valor…'
+      : why === 'nf' ? 'Não achei no Discogs <span>· definir</span>'
+      : why === 'none' ? 'Sem cópias à venda no Discogs <span>· definir</span>'
+      : why === 'err' ? 'Não deu para consultar o preço <span>· tento de novo em breve</span>' : '';
+    return txt ? `<button class="p d-val${v ? '' : ' wait'}" data-val>${txt}</button>` : '';
   }
+  // Tocar no valor: colar o link do disco no Discogs (para achar a edição certa) ou digitar o valor
+  function editVal(it) {
+    const cur = it.val?.s === 'man' ? String(it.val.v) : '';
+    const t = prompt('Cole o link desse disco no Discogs para buscar o preço da edição certa, ou digite o valor em reais.\n\nDeixe vazio para voltar ao automático.', cur);
+    if (t === null) return;
+    const m = t.match(/discogs\.com\/(?:[^/]+\/)?release\/(\d+)/);
+    const n = parseFloat(t.replace(/[^\d,\.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+    if (m) { it.dgv = +m[1]; delete it.val; }
+    else if (n > 0) it.val = { v: Math.round(n), s: 'man', t: Date.now() };
+    else { if (!it.dg) delete it.dgv; delete it.val; }
+    save(); refreshValLine(it);
+    valFirst = it; pumpValues();
+  }
+  function valNow(it) { if (needsVal(it) && collection.includes(it)) { valFirst = it; pumpValues(); } }
   function refreshValLine(it) {
     const el = $detail.querySelector('.d-val'), html = valLine(it);
     if (el) { if (html) el.outerHTML = html; else el.remove(); }
@@ -3604,6 +3655,7 @@
     ry = 0; isOpen = false; isOut = false;
     flySrc = srcEl || null;
     renderDetail();
+    valNow(dItem);
     $detail.classList.add('open');
     $detail.setAttribute('aria-hidden', 'false');
     document.body.classList.add('lock');
@@ -4099,7 +4151,7 @@
   });
 
   // Estatísticas
-  // Valor da coleção: total estimado e Pareto dos discos mais caros
+  // Valor da coleção: total estimado e os 10 discos mais caros
   function valCardHTML() {
     const C = collection, N = C.length;
     const head = (sub) => `<div class="st-h"><span>Valor da coleção</span>${sub ? `<em>${esc(sub)}</em>` : ''}</div>`;
@@ -4109,24 +4161,11 @@
     const total = priced.reduce((a, it) => a + it.val.v, 0);
     const status = pending ? `avaliando… faltam ${pending}` : `${priced.length} de ${N} com preço`;
     if (!priced.length) return `${head(status)}<p class="st-vnote">${pending ? 'Buscando preços no Discogs. Isso leva cerca de 3 segundos por disco e continua em segundo plano.' : 'Nenhum disco com preço no Discogs ainda.'}</p>`;
-    const top = priced.slice(0, 10), vMax = top[0].val.v;
-    let acc = 0; const cum = top.map(it => (acc += it.val.v) / total);
-    const W = 300, H = 120, bw = W / top.length;
-    const bars = top.map((it, i) => { const h = Math.max(2, it.val.v / vMax * (H - 8)); return `<rect x="${(i * bw + bw * .18).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw * .64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${i < 3 ? '#C4693D' : '#C99A3B'}" opacity="${(1 - i * .045).toFixed(2)}"/>`; }).join('');
-    const line = cum.map((c, i) => `${(i * bw + bw / 2).toFixed(1)},${(H - c * (H - 8)).toFixed(1)}`).join(' ');
-    const k80 = cum.findIndex(c => c >= .8);
-    const pareto = `<svg class="st-pareto" viewBox="0 -6 ${W} ${H + 12}" preserveAspectRatio="none" aria-hidden="true">
-      <line x1="0" x2="${W}" y1="${(H - .8 * (H - 8)).toFixed(1)}" y2="${(H - .8 * (H - 8)).toFixed(1)}" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 4"/>
-      ${bars}<polyline points="${line}" fill="none" stroke="#3F7F86" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-      ${cum.map((c, i) => `<circle cx="${(i * bw + bw / 2).toFixed(1)}" cy="${(H - c * (H - 8)).toFixed(1)}" r="2.6" fill="#3F7F86"/>`).join('')}</svg>`;
-    const share3 = Math.round(top.slice(0, 3).reduce((a, it) => a + it.val.v, 0) / total * 100);
-    const insight = priced.length > 3 ? `Os 3 mais caros somam ${share3}% do valor` + (k80 >= 0 && k80 < top.length - 1 ? ` · ${k80 + 1} discos chegam a 80%` : '') : '';
-    const rows = top.map((it, i) => `<button class="st-vrow" data-open-id="${esc(it.id)}"><span class="st-vi">${i + 1}</span><span class="st-vc" style="background:${coverColors[it.id] || `hsl(${hue(it.title)} 36% 40%)`}">${it.cover ? `<img src="${esc(it.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span><span class="st-vt"><b>${esc(it.title)}</b><em>${esc(it.artist)}</em></span><span class="st-vv"><b>${brl(it.val.v)}</b><em>${Math.round(cum[i] * 100)}%</em></span></button>`).join('');
+    const top = priced.slice(0, 10);
+    const rows = top.map((it, i) => `<button class="st-vrow" data-open-id="${esc(it.id)}"><span class="st-vi">${i + 1}</span><span class="st-vc" style="background:${coverColors[it.id] || `hsl(${hue(it.title)} 36% 40%)`}">${it.cover ? `<img src="${esc(it.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span><span class="st-vt"><b>${esc(it.title)}</b><em>${esc(it.artist)}</em></span><span class="st-vv"><b>${brl(it.val.v)}</b></span></button>`).join('');
     return `${head(status)}
       <div class="st-vbig"><b>${brl(total)}</b><span>estimativa com preços do Discogs${priced.length < N ? ` · média ${brl(total / priced.length)} por disco` : ''}</span></div>
-      <div class="st-vlbl"><span>Mais caros</span><span><i class="st-k1"></i>valor <i class="st-k2"></i>acumulado</span></div>
-      ${pareto}
-      ${insight ? `<p class="st-vins">${esc(insight)}</p>` : ''}
+      <div class="st-vlbl"><span>${top.length === 1 ? 'Mais caro' : `Os ${top.length} mais caros`}</span></div>
       <div class="st-vlist">${rows}</div>`;
   }
   function openStats() {
@@ -4150,9 +4189,6 @@
     const sec = (t, sub) => `<div class="st-h"><span>${esc(t)}</span>${sub ? `<em>${esc(sub)}</em>` : ''}</div>`;
     const colorOf = it => coverColors[it.id] || `hsl(${hue(it.title)} 36% 40%)`;
 
-    // Estante: lombadas dos discos mais recentes, com a cor de cada capa
-    const recent = [...C].sort((a, b) => (b.added || 0) - (a.added || 0)).slice(0, 6);
-    const shelf = recent.map((it, i) => { const c = coverColors[it.id]; return `<div class="st-spine" style="--c:${colorOf(it)};--ct:${c ? textOn(c) : '#fff'};opacity:${(1 - i * .11).toFixed(2)}"><b>${esc(it.title)}</b><span>${esc(it.artist)}</span></div>`; }).join('');
 
     // Décadas em colunas
     const dMax = Math.max(1, ...decades.map(d => d[1])), dTop = decades.find(d => d[1] === dMax);
@@ -4193,7 +4229,6 @@
       <div class="sheet-body"><div class="st-grid">
         <section class="st-card st-hero full">
           <div class="st-big"><b>${N}</b><span>${N === 1 ? 'disco na estante' : 'discos na estante'}</span></div>
-          ${shelf ? `<div class="st-shelf">${shelf}</div>` : ''}
           <div class="st-facts">
             <div><b>${lps}</b><span>vinis</span></div>
             <div><b>${artists.length}</b><span>${artists.length === 1 ? 'artista' : 'artistas'}</span></div>
@@ -4258,6 +4293,7 @@
     if (e.target.closest('#dMore')) { openMenu(); return; }
     const da = e.target.closest('[data-dact]'); if (da) { if (dItem) detailAction(da.dataset.dact, dItem, da); return; }
     if (e.target.closest('[data-shop]')) { if (dItem) openShops(dItem); return; }
+    if (e.target.closest('[data-val]')) { if (dItem) editVal(dItem); return; }
     const th = e.target.closest('.thumb[data-k]');
     if (th) openLightbox(+th.dataset.k);
   });
