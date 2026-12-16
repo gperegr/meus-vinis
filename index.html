@@ -524,8 +524,13 @@
   .d-val { display: block; padding: 0; text-align: left; color: inherit; font: inherit; }
   .d-val span { opacity: .7; }
   .d-val.wait { opacity: .6; }
-  .d-shop { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 9px 16px 9px 13px; border-radius: 999px; font-size: 14px; font-weight: 600;
-    color: inherit; background: color-mix(in srgb, currentColor 13%, transparent); }
+  .d-shops { padding: 26px 20px 0; }
+  .d-shops h3 { font-size: 17px; font-weight: 700; margin: 0 0 12px; }
+  .d-shops .sh-list { background: color-mix(in srgb, currentColor 7%, transparent); }
+  .d-shops .sh-row + .sh-row { border-top-color: color-mix(in srgb, currentColor 10%, transparent); }
+  .d-shops .sh-n em, .d-shops .sh-p, .d-shops .sh-go { color: inherit; opacity: .62; }
+  .d-shops .sh-p b { color: inherit; font-size: 15px; } .d-shops .sh-p:has(b) { opacity: 1; }
+  @media (min-width: 1024px) { .d-side .d-shops { padding: 30px 0 0; } }
   .sh-who { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 14px; }
   .sh-who b { font-size: 15px; } .sh-who span { font-size: 13px; color: var(--muted); }
   .sh-list { display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--text) 4%, transparent); }
@@ -2901,49 +2906,45 @@
     if (el) { if (html) el.outerHTML = html; else el.remove(); }
   }
 
-  // Onde comprar (desejos): Discogs com preço; Amazon Brasil, Amazon EUA e iMusic com a busca pronta
-  function openShops(it) {
+  // Onde comprar (desejos), direto na tela do disco: Discogs com preço; Amazon Brasil, Amazon EUA e
+  // iMusic com a busca pronta (essas lojas não liberam o preço para outros apps)
+  function shopRows(it) {
     const q = encodeURIComponent(`${it.artist} ${it.title}`.trim());
-    const qv = encodeURIComponent(`${it.artist} ${it.title} vinil`.trim());
-    const rows = [
-      { k: 'dg', n: 'Discogs', sub: 'Buscando preço…', href: `https://www.discogs.com/search/?q=${q}&type=release&format=Vinyl` },
-      { k: 'abr', n: 'Amazon Brasil', sub: 'amazon.com.br', href: `https://www.amazon.com.br/s?k=${qv}` },
+    const id = it.dg || (it.dgv > 0 ? it.dgv : 0);
+    return [
+      { k: 'dg', n: 'Discogs', href: id ? `https://www.discogs.com/sell/release/${id}` : `https://www.discogs.com/search/?q=${q}&type=release&format=Vinyl` },
+      { k: 'abr', n: 'Amazon Brasil', sub: 'amazon.com.br', href: `https://www.amazon.com.br/s?k=${encodeURIComponent(`${it.artist} ${it.title} vinil`.trim())}` },
       { k: 'aus', n: 'Amazon EUA', sub: 'amazon.com · importado', href: `https://www.amazon.com/s?k=${encodeURIComponent(`${it.artist} ${it.title} vinyl`.trim())}` },
       { k: 'im', n: 'iMusic', sub: 'imusic.br.com', href: `https://www.google.com/search?q=${encodeURIComponent('site:imusic.br.com ' + (it.bc || `${it.artist} ${it.title} LP`))}` }
     ];
-    document.getElementById('aSheet')?.remove();
-    const m = document.createElement('div');
-    m.className = 'menu org shops' + (isDarkUI() ? ' dark' : ''); m.id = 'aSheet';
-    m.innerHTML = `<div class="menu-box org-box" role="dialog" aria-label="Onde comprar">
-      <div class="org-grab" aria-hidden="true"></div>
-      <div class="org-head"><b>Onde comprar</b><button class="org-x" data-x aria-label="Fechar"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
-      <div class="sh-who"><b>${esc(it.title)}</b><span>${esc(it.artist)}</span></div>
-      <div class="sh-list">${rows.map(r => `<a class="sh-row" data-k="${r.k}" href="${esc(r.href)}" target="_blank" rel="noopener">
-        <i class="sh-logo sh-${r.k}" aria-hidden="true"></i><span class="sh-n"><b>${r.n}</b><em>${esc(r.sub)}</em></span><span class="sh-p">${r.k === 'dg' ? '<i class="wait-dot"></i>' : 'Ver preço'}</span>
-        <svg class="sh-go" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`).join('')}</div>
-      <p class="sh-note">Amazon e iMusic não liberam os preços para outros apps: o botão abre a loja já com a busca do disco.</p>
-    </div>`;
-    const close = () => { if (m.classList.contains('closing')) return; m.classList.add('closing'); setTimeout(() => m.remove(), isDesk() ? 150 : 260); };
-    m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-x]')) close(); });
-    document.body.appendChild(m);
-    const box = m.querySelector('.org-box');
-    if (isDesk()) {
-      const r = (document.querySelector('[data-shop]') || $('#dMore')).getBoundingClientRect(), h = box.offsetHeight;
-      let py = r.bottom + 8; if (py + h > window.innerHeight - 12) py = Math.max(12, r.top - 8 - h);
-      box.style.setProperty('--px', Math.max(16, Math.min(window.innerWidth - 416, window.innerWidth - r.right - 8)) + 'px');
-      box.style.setProperty('--py', py + 'px');
-    }
-    const row = m.querySelector('[data-k="dg"]');
-    const setDg = (sub, price) => { row.querySelector('em').textContent = sub; row.querySelector('.sh-p').innerHTML = price; };
-    if (!dgToken()) { setDg('Conecte o Discogs nas configurações para ver preços', 'Ver'); return; }
+  }
+  const SHOP_TTL = 864e5;   // preço dos desejos: renova uma vez por dia
+  function dgShopText(it) {
+    if (!dgToken()) return { sub: 'Conecte o Discogs nas configurações', p: '' };
+    const v = it.val;
+    if (!v || Date.now() - (v.t || 0) > SHOP_TTL) return { sub: 'Buscando preço…', p: '<i class="wait-dot"></i>' };
+    if (v.why === 'nf') return { sub: 'Edição não encontrada', p: '' };
+    if (v.why === 'err') return { sub: 'Não deu para consultar agora', p: '' };
+    if (v.lo) return { sub: `${v.n} ${v.n === 1 ? 'cópia à venda' : 'cópias à venda'}`, p: `<b>${brl(v.lo)}</b>` };
+    if (v.v) return { sub: 'Nenhuma cópia desta edição · outra edição', p: `<b>${brl(v.v)}</b>` };
+    return { sub: 'Nenhuma cópia à venda agora', p: '' };
+  }
+  function shopsHTML(it) {
+    const d = dgShopText(it);
+    return `<section class="d-shops"><h3>Onde comprar</h3><div class="sh-list">${shopRows(it).map(r => `<a class="sh-row" data-k="${r.k}" href="${esc(r.href)}" target="_blank" rel="noopener">
+      <i class="sh-logo sh-${r.k}" aria-hidden="true"></i><span class="sh-n"><b>${r.n}</b><em>${esc(r.k === 'dg' ? d.sub : r.sub)}</em></span><span class="sh-p">${r.k === 'dg' ? d.p : 'ver na loja'}</span>
+      <svg class="sh-go" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5 6.5 6.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`).join('')}</div></section>`;
+  }
+  function refreshShops(it) {
+    const el = $detail.querySelector('.d-shops');
+    if (el && dItem === it) el.outerHTML = shopsHTML(it);
+  }
+  function loadShopPrice(it) {
+    if (!dgToken() || (it.val && Date.now() - (it.val.t || 0) < SHOP_TTL)) return;
     priceOf(it).then(p => {
-      save();
-      if (!p) { setDg('Edição não encontrada', 'Buscar'); return; }
-      row.href = `https://www.discogs.com/sell/release/${p.id}`;
-      if (it.bc) m.querySelector('[data-k="im"]').href = `https://www.google.com/search?q=${encodeURIComponent('site:imusic.br.com ' + it.bc)}`;
-      if (p.lo) setDg(`${p.n} ${p.n === 1 ? 'cópia à venda' : 'cópias à venda'}`, `<b>a partir de ${brl(p.lo)}</b>`);
-      else setDg('Nenhuma cópia à venda agora', 'Ver');
-    }).catch(e => setDg(e.auth ? 'Token do Discogs inválido' : 'Não deu para consultar agora', 'Ver'));
+      it.val = !p ? { v: null, why: 'nf', t: Date.now() } : { v: p.v, lo: p.lo, n: p.n, s: p.src, t: p.t };
+    }).catch(e => { it.val = { v: null, why: e.auth ? 'nf' : 'err', t: Date.now() - SHOP_TTL + 36e5 }; })
+      .finally(() => { save(); refreshShops(it); });
   }
   function connectDiscogs() {
     const cur = dgToken();
@@ -3656,6 +3657,7 @@
     flySrc = srcEl || null;
     renderDetail();
     valNow(dItem);
+    if (inWish(dItem)) loadShopPrice(dItem);
     $detail.classList.add('open');
     $detail.setAttribute('aria-hidden', 'false');
     document.body.classList.add('lock');
@@ -3812,9 +3814,9 @@
         ${meta ? `<div class="m">${esc(meta)}</div>` : ''}
         ${inWish(it) ? '<div class="p">Na sua lista de desejos</div>' : playedText(it) ? `<div class="p">${esc(playedText(it))}</div>` : ''}
         ${valLine(it)}
-        ${inWish(it) ? `<button class="d-shop" data-shop><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l1.6 8.4a1 1 0 0 0 1 .8h7.2a1 1 0 0 0 1-.8L17 7H6"/><circle cx="8.5" cy="16.2" r="1"/><circle cx="14.5" cy="16.2" r="1"/></svg>Onde comprar</button>` : ''}
       </div>
       ${detailActsHTML(it)}
+      ${inWish(it) ? shopsHTML(it) : ''}
       ${tracksHTML(it)}
       ${it.dg ? '<p class="credit">Dados e imagens do Discogs</p>' : hasRealImages ? '<p class="credit">Imagens do Cover Art Archive (MusicBrainz)</p>' : ''}
       </div>
@@ -3934,7 +3936,6 @@
     const it = dItem, w = inWish(it), real = (it.images || []).length > 0;
     const items = [];
     if (w) items.push({ act: 'buy', label: 'Comprei · mover para a coleção', cls: 'strong' });
-    if (w) items.push({ act: 'shop', label: 'Onde comprar' });
     else items.push({ act: 'played', label: 'Marcar como ouvido agora' });
     items.push({ act: 'spotify', label: 'Abrir no Spotify', href: spotifyUrl(it) });
     if (!w) items.push({ act: 'disc', label: 'Cor e estilo do disco' });
@@ -3945,7 +3946,6 @@
   function detailAction(act, it, el) {
     if (act === 'full') openLightbox(0);
     if (act === 'disc') setTimeout(() => openDiscEditor(it, el), 0);
-    if (act === 'shop') setTimeout(() => openShops(it), 0);
     if (act === 'remove') { if (removeAlbum(it.id)) closeDetail(); }
     if (act === 'buy') moveToCollection(it);
     if (act === 'played') {
@@ -4292,7 +4292,6 @@
     if (e.target.closest('#dBack')) { closeDetail(); return; }
     if (e.target.closest('#dMore')) { openMenu(); return; }
     const da = e.target.closest('[data-dact]'); if (da) { if (dItem) detailAction(da.dataset.dact, dItem, da); return; }
-    if (e.target.closest('[data-shop]')) { if (dItem) openShops(dItem); return; }
     if (e.target.closest('[data-val]')) { if (dItem) editVal(dItem); return; }
     const th = e.target.closest('.thumb[data-k]');
     if (th) openLightbox(+th.dataset.k);
