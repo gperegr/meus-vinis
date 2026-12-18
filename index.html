@@ -14,7 +14,7 @@
     try {
       var t = localStorage.getItem('catalogo-vinis-tema') || 'auto', v = localStorage.getItem('catalogo-vinis-view');
       var d = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) || (t === 'auto' && v === 'cf');
-      document.getElementById('themeColor').setAttribute('content', d ? '#0D0D0D' : '#F2ECE2');
+      document.getElementById('themeColor').setAttribute('content', d ? '#000000' : '#F2ECE2');
       if (d) document.documentElement.classList.add('dark');
       localStorage.removeItem('catalogo-vinis-gasto');
     } catch (e) {}
@@ -43,8 +43,9 @@
     --sab: max(env(safe-area-inset-bottom), 16px);
   }
   html.dark, body.dark, .detail, .lightbox, .menu.dark {
-    --bg: #0D0D0D; --surface: #1A1A1A; --text: #F2F2F2; --muted: #8D8D8D;
-    --line: #303030; --accent: #F2F2F2; --on-accent: #0D0D0D;
+    /* Escuro para telas OLED: fundo preto puro (pixels apagados); superfícies só um pouco acima */
+    --bg: #000000; --surface: #121212; --text: #F2F2F2; --muted: #8A8A8A;
+    --line: #262626; --accent: #F2F2F2; --on-accent: #000000;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   [hidden] { display: none !important; }
@@ -432,9 +433,9 @@
   }
   .detail.open { opacity: 1; visibility: visible; transition: opacity .3s ease; }
   /* Fundo tirado da própria capa, bem desfocado */
-  .d-bg { position: absolute; inset: 0; overflow: hidden; background: #0D0D0D; }
-  .d-bg-img { position: absolute; inset: -30%; background: center / cover no-repeat; filter: blur(60px) saturate(1.4) brightness(.6); opacity: .9; transform: translateZ(0); }
-  .d-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,13,13,.1) 0%, rgba(13,13,13,.45) 55%, rgba(13,13,13,.92) 100%); }
+  .d-bg { position: absolute; inset: 0; overflow: hidden; background: #000; }
+  .d-bg-img { position: absolute; inset: -30%; background: center / cover no-repeat; filter: blur(60px) saturate(1.4) brightness(.55); opacity: .85; transform: translateZ(0); }
+  .d-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.12) 0%, rgba(0,0,0,.55) 50%, #000 92%); }
   .d-scroll {
     position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
     padding: var(--sat) 0 calc(var(--sab) + 24px);
@@ -676,7 +677,7 @@
   /* Fundo: a capa reduzida a poucos pixels e ampliada já fica desfocada, sem filtro de blur
      (o blur ao vivo era refeito a cada quadro e travava o arrasto no celular) */
   .cf-bg canvas { position: absolute; inset: -6%; width: 112%; height: 112%; opacity: 0; transition: opacity .7s ease; }
-  .cf-bg canvas.on { opacity: .6; }
+  .cf-bg canvas.on { opacity: .45; }
   .cf-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 25%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 60%, color-mix(in srgb, var(--bg) 90%, transparent) 100%); }
   html:not(.dark) .cf-bg canvas.on { opacity: .45; }
 
@@ -836,7 +837,7 @@
     background: #1C1C1C; color: #F2F2F2; font-size: 14px; padding: 10px 16px; border-radius: 20px;
     transition: opacity .25s, transform .25s; white-space: nowrap;
   }
-  body.dark .toast, .toast.on-dark { background: #F2F2F2; color: #0D0D0D; }
+  body.dark .toast, .toast.on-dark { background: #F2F2F2; color: #000; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1075,7 +1076,7 @@
   const VIEW_KEY = 'catalogo-vinis-view';
   const MB = 'https://musicbrainz.org/ws/2';
   const CAA = 'https://coverartarchive.org';
-  const LIGHT = '#F2ECE2', DARK = '#0D0D0D';
+  const LIGHT = '#F2ECE2', DARK = '#000000';
 
   let collection = load();
   const WISH_KEY = 'catalogo-vinis-desejos', LIST_KEY = 'catalogo-vinis-lista',
