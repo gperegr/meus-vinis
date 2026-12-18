@@ -2110,13 +2110,17 @@
     // Fila contínua vista de cima: as capas se sobrepõem por igual, com o espaço entre elas
     // crescendo de leve para baixo (perspectiva). A selecionada fica um pouco acima do meio.
     const ANG = -28, Ysel = Math.round(H * .336);
-    const G0 = Math.max(34, Math.min(62, H * .085)), G = G0 * cfGap, Q = 1.16;
-    const LIFT = Math.round(Math.min(64, G0 * 1.05));      // quanto a selecionada sobe para fora da fila
+    // Capas maiores (computador) usam a mesma geometria do celular em escala: profundidade, espaço
+    // e perspectiva crescem junto com a capa, para a fila não se embolar
+    const f = Math.max(1, S / 300);
+    $cfStage.style.perspective = Math.round(1300 * f) + 'px';
+    const G0 = Math.max(34 * f, Math.min(62 * f, H * .085)), G = G0 * cfGap, Q = 1.16;
+    const LIFT = Math.round(Math.min(64 * f, G0 * 1.05));      // quanto a selecionada sobe para fora da fila
     // Desalinho sutil e fixo por disco (mesmo id = mesmo desvio), para a fila não ficar perfeita demais
     const jit = id => { let h = 2166136261; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
       const r = k => (((h = Math.imul(h ^ (h >>> 13), 1274126177)) >>> 0) / 4294967296 - .5) * 2 * k; return [r(2), r(2), r(.6)]; };   // até 2 px em x e y e ~0,6° de giro
     const J = cfEls.map(el => jit(el.dataset.id));
-    cfM = { S, Hc, H, ANG, Ysel, G, Q, LIFT, J };
+    cfM = { S, Hc, H, ANG, Ysel, G, Q, LIFT, J, f };
   }
   // Atrás do destaque a fila se comprime devagar (Q menor), para ocupar o alto do palco
   function cfY(d) { const { Ysel, G, Q } = cfM, q = d < 0 ? 1.06 : Q; return Ysel + G * (Math.pow(q, d) - 1) / (q - 1); }
@@ -2131,7 +2135,7 @@
       if (d < -30 || y0 < -Hc || y0 > H + 10) { if (el._vis !== 0) { el._vis = 0; el.style.visibility = 'hidden'; } if (el._on) { el._on = false; el.classList.remove('on'); } return; }
       // Leve destaque: a selecionada sobe um pouco na fila e cresce bem de leve
       const sel = Math.max(0, 1 - Math.abs(d)), y = y0 - sel * LIFT, sc = 1 + sel * .025;
-      const z = -Math.max(0, -d) * 34 + Math.max(0, d) * 18;
+      const z = (-Math.max(0, -d) * 34 + Math.max(0, d) * 18) * cfM.f;
       const dim = d < 0 ? Math.min(.32, -d * .045) : 0;
       // Ângulo muda ao passar: as de baixo são vistas de cima (topo vindo para você), vão ficando
       // de frente ao subir, a selecionada fica de frente e, depois do destaque, deitam para trás
