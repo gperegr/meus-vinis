@@ -1553,6 +1553,32 @@
   const GEAR_ICON = $('#acctBtn').innerHTML;
   const APP_VERSION = '2026.12';
   const ico = (d, n = 20) => `<svg width="${n}" height="${n}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  // Atualizar informações (configurações): busca o que falta em cada disco — capas e fotos, faixas,
+  // gênero, data de lançamento e curiosidades — um disco por vez, em segundo plano
+  let refreshing = null;
+  const missingInfo = it => !isLegacy(it) && (it.images == null || it.imagesError || !it.tracklist || !it.cover || !it.genre || !it.rel || !wikiCache[it.id]?.t);
+  async function refreshAll() {
+    if (refreshing) return;
+    const list = [...collection, ...wishlist].filter(missingInfo);
+    if (!list.length) { toast('Tudo em dia: nenhum disco com informação faltando'); return; }
+    if (!navigator.onLine) { toast('Sem internet agora'); return; }
+    refreshing = { done: 0, total: list.length };
+    renderSettings();
+    for (const it of list) {
+      try {
+        if (!it.cover && Array.isArray(it.images) && !it.images.length) it.images = null;   // tenta a capa de novo
+        if (it.images == null || it.imagesError || !it.tracklist || !it.genre) await enrich(it);
+        if (!it.rel) { it.relT = 0; await rgOf(it); }
+        if (!wikiCache[it.id]?.t) { if (wikiCache[it.id]) wikiCache[it.id].ts = 0; await wikiOf(it); }
+      } catch (e) { /* segue para o próximo */ }
+      refreshing.done++;
+      const v = document.querySelector('[data-s="refresh"] .val'); if (v) v.textContent = `${refreshing.done} de ${refreshing.total}`;
+    }
+    const still = list.filter(missingInfo).length;
+    refreshing = null;
+    save(); render(); renderSettings();
+    toast(still ? `Atualizado. ${still} ${still === 1 ? 'disco segue' : 'discos seguem'} sem alguma informação nas bases` : 'Informações atualizadas');
+  }
   // Exibir/ocultar preços (configurações): esconde valores na tela do disco, nos desejos e nas estatísticas
   const PRICES_KEY = 'catalogo-vinis-precos';
   let showPrices = localStorage.getItem(PRICES_KEY) !== '0';
@@ -1595,6 +1621,9 @@
         </div>
       </div>
       <div class="org-sec"><h4>Dados</h4>
+        <button class="set-card" data-s="refresh"><span class="ic">${ico('<path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v3.6h-3.6"/>', 22)}</span>
+          <span class="tx">Atualizar informações<small>Busca capas, faixas, datas e curiosidades que faltam</small></span>
+          <span class="val">${refreshing ? `${refreshing.done} de ${refreshing.total}` : (() => { const n = [...collection, ...wishlist].filter(missingInfo).length; return n ? `${n} ${n === 1 ? 'disco' : 'discos'}` : 'Em dia'; })()}</span><span class="chev">›</span></button>
         <div class="org-tiles">
           <button class="org-tile" data-s="export">${ico('<path d="M10 12.5V3M6.5 6.5 10 3l3.5 3.5M4 12v3.2c0 .9.7 1.8 1.6 1.8h8.8c.9 0 1.6-.9 1.6-1.8V12"/>')}Exportar</button>
           <button class="org-tile" data-s="import">${ico('<path d="M10 3v9.5M6.5 9 10 12.5 13.5 9M4 12v3.2c0 .9.7 1.8 1.6 1.8h8.8c.9 0 1.6-.9 1.6-1.8V12"/>')}Importar</button>
@@ -1634,6 +1663,7 @@
         showPrices = !showPrices; localStorage.setItem(PRICES_KEY, showPrices ? '1' : '0'); renderSettings();
         if (dItem && $detail.classList.contains('open')) { refreshValLine(dItem); if (inWish(dItem)) refreshShops(dItem); }
       }
+      if (k === 'refresh') refreshAll();
       if (k === 'export') exportBackup();
       if (k === 'import') document.getElementById('importFile').click();
       if (k === 'cache') clearImageCache();
@@ -2830,31 +2860,38 @@
   /* ---------- Lançamento original (aniversários) e resumo da Wikipédia ---------- */
   const isMbid = x => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x || '');
   // Álbum no MusicBrainz (release group): traz a data do primeiro lançamento e os links para Wikidata/Wikipédia
+  // Itens abertos nas v81–v83 guardaram o álbum como objeto em it.rg; volta ao formato original (id em texto)
+  function fixRg(it) {
+    if (it.rg && typeof it.rg === 'object') { if (it.rg.date && !it.rel) it.rel = it.rg.date; it.rg = isMbid(it.id) ? (it.rg.id || '') : ''; }
+    delete it.rgT;
+  }
   async function rgOf(it) {
-    if (it.rg && (it.rg.id || Date.now() - (it.rgT || 0) < 30 * 864e5)) return it.rg;
-    let rg = null;
-    if (isMbid(it.id)) try { const r = await mb(`/release/${it.id}?inc=release-groups`); const g = r['release-group']; if (g) rg = { id: g.id, date: g['first-release-date'] || '' }; } catch (e) {}
-    if (!rg) try {
+    fixRg(it);
+    if (it.rel !== undefined && (it.rel || Date.now() - (it.relT || 0) < 30 * 864e5)) return { id: it.rg || it.rgx || '', date: it.rel || '' };
+    let id = it.rg || it.rgx || '', date = '';
+    if (isMbid(it.id)) try { const r = await mb(`/release/${it.id}?inc=release-groups`); const g = r['release-group']; if (g) { id = g.id; date = g['first-release-date'] || ''; } } catch (e) {}
+    if (!date) try {
       const various = /^(various|vários|varios)/i.test(it.artist || '');
       const q = `releasegroup:"${luc(it.title)}"` + (various ? '' : ` AND artist:"${luc(it.artist)}"`);
       const j = await mb(`/release-group?query=${encodeURIComponent(q)}&limit=5`);
       const gs = (j['release-groups'] || []).filter(x => (x.score || 0) >= 85);
       const g = gs.find(x => x['primary-type'] === 'Album') || gs[0];
-      if (g) rg = { id: g.id, date: g['first-release-date'] || '' };
+      if (g) { date = g['first-release-date'] || ''; if (!id) id = g.id; }
     } catch (e) {}
-    it.rg = rg || { id: '', date: '' }; it.rgT = Date.now();
+    if (id && !it.rg && !isMbid(it.id)) it.rgx = id;   // discos do Discogs: guarda à parte, sem mexer no it.rg
+    it.rel = date; it.relT = Date.now();
     save();
-    return it.rg;
+    return { id, date };
   }
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   function relDateText(it) {
-    const [Y, M, D] = String(it.rg?.date || '').split('-').map(Number);
+    const [Y, M, D] = String(it.rel || '').split('-').map(Number);
     if (!Y || !M) return '';
     return 'Lançado em ' + (D ? `${D} de ` : '') + `${MESES[M - 1]} de ${Y}`;
   }
   // Aniversário: esta semana (até 3 dias de distância), este mês, ou números redondos (5, 10, 15…) neste ano
   function annivText(it) {
-    const [Y, M, D] = String(it.rg?.date || '').split('-').map(Number);
+    const [Y, M, D] = String(it.rel || '').split('-').map(Number);
     const now = new Date(), y = now.getFullYear(), n = y - (Y || y);
     if (!Y || n <= 0) return '';
     if (M && D) {
@@ -4492,6 +4529,7 @@
   finishGoogleRedirect();
   updateAcctBtn();
   if (fbConfig() && localStorage.getItem(SYNC_KEY)) loadFirebase().catch(setSyncError);
+  { let fixed = false; [...collection, ...wishlist].forEach(it => { if (it.rg && typeof it.rg === 'object') { fixRg(it); fixed = true; } }); if (fixed) save(); }
   setTimeout(pumpValues, 8000);
   window.addEventListener('online', () => setTimeout(pumpValues, 3000));
   // Completa os discos salvos que ainda não têm as imagens; os demais vêm do aparelho
