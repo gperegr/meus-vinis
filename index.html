@@ -312,27 +312,37 @@
   .card:active .art { transform: scale(.98); }
 
   /* ---------- Cover Flow ---------- */
-  /* Cover Flow em fila, vista de cima: capas inclinadas, o topo de cada uma mais perto e a base se afastando.
-     A da frente aparece inteira; as de trás mostram o topo, cada vez mais juntas em direção ao alto. */
-  .cf { --S: min(72vw, 300px); }
+  /* Discos em pé numa caixa, folheados de cima para baixo: cada disco é uma caixinha com espessura;
+     acima do destaque eles mostram a lombada (artista • título), o destaque fica de frente
+     e os de baixo vão se abrindo, mostrando parte da capa. */
+  .cf { --S: min(72vw, 300px); --T: max(12px, calc(var(--S) * .055)); }
   .cf-stage {
     position: relative; height: var(--stageH, 560px); margin: 6px -20px 0;
-    perspective: 1300px; perspective-origin: 50% -20%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+    perspective: 1300px; perspective-origin: 50% 15%; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
   }
   .cf-item {
     position: absolute; left: 50%; top: 0; width: var(--S); margin-left: calc(var(--S) / -2);
-    transform-origin: 50% 0; transition: transform .5s cubic-bezier(.2,.8,.2,1), visibility 0s linear .5s; will-change: transform;
+    transform-origin: 50% 0; transform-style: preserve-3d;
+    transition: transform .5s cubic-bezier(.2,.8,.2,1), visibility 0s linear .5s; will-change: transform;
   }
   .cf-stage.dragging .cf-item { transition: none; }
-  .cf-card { position: relative; border-radius: 3px; overflow: hidden; background: var(--c, #333);
-    box-shadow: 0 -10px 24px rgba(0,0,0,.34), 0 0 0 .5px rgba(0,0,0,.25); transition: box-shadow .4s; }
-  .cf-item.on .cf-card { box-shadow: 0 -18px 40px rgba(0,0,0,.5), 0 0 0 .5px rgba(0,0,0,.25), 0 0 0 1.5px rgba(255,255,255,.18); }
-  .cf-card::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--dim, 0); pointer-events: none; transition: opacity .35s; }
-  .cf-stage.dragging .cf-card::after { transition: none; }
+  .cf-card { position: relative; border-radius: 2px; overflow: hidden; background: var(--c, #333); transform: translateZ(var(--T));
+    box-shadow: 0 0 0 .5px rgba(0,0,0,.3); transition: box-shadow .4s; }
+  .cf-item.on .cf-card { box-shadow: 0 18px 40px rgba(0,0,0,.45), 0 0 0 .5px rgba(0,0,0,.25), 0 0 0 1.5px rgba(255,255,255,.18); }
+  .cf-spine { position: absolute; left: 0; top: 0; width: 100%; height: var(--T); transform-origin: 50% 0; transform: rotateX(90deg);
+    display: flex; align-items: center; gap: .5em; padding: 0 9px; overflow: hidden; white-space: nowrap;
+    background: linear-gradient(180deg, var(--c2, #222), var(--c, #333) 45%, var(--c, #333) 70%, var(--c2, #222));
+    color: var(--ct, #fff); font-size: calc(var(--T) * .5); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; line-height: 1;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+  .cf-spine b { font-weight: 700; opacity: .75; flex: 0 0 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; }
+  .cf-spine i { font-style: normal; opacity: .55; flex: 0 0 auto; }
+  .cf-spine span { overflow: hidden; text-overflow: ellipsis; }
+  .cf-card::after, .cf-spine::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--dim, 0); pointer-events: none; transition: opacity .35s; }
+  .cf-stage.dragging .cf-card::after, .cf-stage.dragging .cf-spine::after { transition: none; }
   .cf-art { position: relative; aspect-ratio: 1; }
   .cf-card .sleeve { width: 100%; border-radius: 0; box-shadow: none; }
   body.cf-mode #app { padding-bottom: calc(var(--sab) + 4px); }
-  .cf-stage.instant .cf-item, .cf-stage.instant .cf-card::after { transition: none !important; }
+  .cf-stage.instant .cf-item, .cf-stage.instant .cf-card::after, .cf-stage.instant .cf-spine::after { transition: none !important; }
   .cf-more { display: none; }
   /* Celular: só as capas, sem textos embaixo (o disco abre com um toque na selecionada) */
   @media (max-width: 1023px) { .cf-info { display: none; } }
@@ -917,7 +927,7 @@
     @keyframes popOut { to { opacity: 0; transform: translateY(-4px) scale(.97); } }
 
     /* Cover Flow: pilha à esquerda, informações à direita */
-    .cf { --S: min(52vh, 460px); display: grid; grid-template-columns: minmax(0, 1fr) 460px; column-gap: 40px; align-items: center; }
+    .cf { --S: min(44vh, 400px); display: grid; grid-template-columns: minmax(0, 1fr) 460px; column-gap: 40px; align-items: center; }
     .cf-stage { margin: 0; }
     .cf-info { text-align: left; margin: 0; min-height: 0; }
     .cf-info h2 { font-size: 48px; font-weight: 700; letter-spacing: -1.2px; line-height: 1.05; margin-top: 10px; }
@@ -2079,7 +2089,7 @@
     current = Math.max(0, Math.min(list.length - 1, current));
     cfPos = moving ? Math.max(0, Math.min(list.length - 1, cfPos)) : current;
     const html = list.map((it, i) => `
-      <div class="cf-item${i === current ? ' on' : ''}" data-i="${i}" data-id="${esc(it.id)}" style="${spineVars(it)}"><div class="cf-card"><div class="cf-art">${sleeveHTML(it)}</div></div></div>`).join('');
+      <div class="cf-item${i === current ? ' on' : ''}" data-i="${i}" data-id="${esc(it.id)}" style="${spineVars(it)}"><div class="cf-spine" aria-hidden="true"><b>${esc(it.artist)}</b><i>•</i><span>${esc(it.title)}</span></div><div class="cf-card"><div class="cf-art">${sleeveHTML(it)}</div></div></div>`).join('');
     fitCF();
     if (!patchList($cfStage, html, '.cf-item', '.cf-art')) { layoutCF(moving ? cfPos : undefined); return; }
     cfM = null;
@@ -2106,45 +2116,51 @@
   let cfM = null, cfEls = [];
   function measureCF() {
     cfEls = [...$cfStage.querySelectorAll('.cf-item')];
-    const S = cfEls[0]?.offsetWidth || 300, Hc = cfEls[0]?.offsetHeight || S, H = $cfStage.clientHeight;
-    // Fila contínua vista de cima: as capas se sobrepõem por igual, com o espaço entre elas
-    // crescendo de leve para baixo (perspectiva). A selecionada fica um pouco acima do meio.
-    const ANG = -28, Ysel = Math.round(H * .336);
-    // Capas maiores (computador) usam a mesma geometria do celular em escala: profundidade, espaço
-    // e perspectiva crescem junto com a capa, para a fila não se embolar
+    const S = cfEls[0]?.offsetWidth || 300, H = $cfStage.clientHeight;
+    const T = Math.max(12, S * .055);                   // espessura do disco (lombada)
+    // Capas maiores (computador) usam a mesma geometria em escala
     const f = Math.max(1, S / 300);
     $cfStage.style.perspective = Math.round(1300 * f) + 'px';
-    const G0 = Math.max(34 * f, Math.min(62 * f, H * .085)), G = G0 * cfGap, Q = 1.16;
-    const LIFT = Math.round(Math.min(64 * f, G0 * 1.05));      // quanto a selecionada sobe para fora da fila
-    // Desalinho sutil e fixo por disco (mesmo id = mesmo desvio), para a fila não ficar perfeita demais
+    const Ysel = Math.round(H * .3);
+    // Alinhamento quase perfeito: só ~1 px de desvio por disco, fixo pelo id
     const jit = id => { let h = 2166136261; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-      const r = k => (((h = Math.imul(h ^ (h >>> 13), 1274126177)) >>> 0) / 4294967296 - .5) * 2 * k; return [r(2), r(2), r(.6)]; };   // até 2 px em x e y e ~0,6° de giro
+      return ((((h = Math.imul(h ^ (h >>> 13), 1274126177)) >>> 0) / 4294967296) - .5) * 2.4; };
     const J = cfEls.map(el => jit(el.dataset.id));
-    cfM = { S, Hc, H, ANG, Ysel, G, Q, LIFT, J, f };
+    cfM = { S, T, H, Ysel, J, f };
   }
-  // Atrás do destaque a fila se comprime devagar (Q menor), para ocupar o alto do palco
-  function cfY(d) { const { Ysel, G, Q } = cfM, q = d < 0 ? 1.06 : Q; return Ysel + G * (Math.pow(q, d) - 1) / (q - 1); }
+  const RAD = Math.PI / 180, ease = t => t * t * (3 - 2 * t);
+  // Inclinação: acima do destaque os discos ficam quase de lombada para você; o destaque fica de
+  // frente; abaixo eles vão se abrindo só em parte
+  const cfAng = d => d <= 0 ? -6 - 69 * (1 - Math.exp(d / .85)) : -6 - 32 * (1 - Math.exp(-d / 1.1));
+  // Quanto de cada disco aparece antes do próximo (distância do topo dele ao topo do seguinte)
+  function cfGapAt(d) {
+    const { S, T } = cfM, k = cfGap / .4;
+    const up = x => { const a = cfAng(x); return (T * Math.abs(Math.sin(a * RAD)) + 5 + S * Math.cos(a * RAD) * .25 * Math.exp((x + 1) / .8)) * k; };
+    const down = x => { const a = cfAng(x); return (T * Math.abs(Math.sin(a * RAD)) + 4 + S * Math.cos(a * RAD) * .32 * Math.exp(-(x - 1) / 2.2)) * k; };
+    const sel = S * Math.cos(6 * RAD) + T * Math.sin(6 * RAD) + 10;
+    if (d <= -1) return up(d);
+    if (d < 0) return up(-1) + (sel - up(-1)) * ease(d + 1);
+    if (d < 1) return sel + (down(1) - sel) * ease(d);
+    return down(d);
+  }
   function layoutCF(pos) {
     const list = filtered();
     if (pos === undefined) pos = cfPos = current;
     if (!cfM || cfEls.length !== list.length || !cfEls[0]?.isConnected) measureCF();
-    const { H, LIFT, Hc } = cfM;
+    const { H, S, Ysel } = cfM, n = cfEls.length;
+    if (!n) return;
+    // Posições: o disco em "pos" fica na altura do destaque; os outros se empilham a partir dele
+    const k0 = Math.max(0, Math.min(n - 1, Math.floor(pos))), t = pos - k0;
+    const Y = new Array(n);
+    Y[k0] = Ysel - t * cfGapAt(k0 - pos);
+    for (let i = k0 + 1; i < n; i++) { Y[i] = Y[i - 1] + cfGapAt(i - 1 - pos); if (Y[i] > H + 40) { for (let j = i + 1; j < n; j++) Y[j] = Infinity; break; } }
+    for (let i = k0 - 1; i >= 0; i--) { Y[i] = Y[i + 1] - cfGapAt(i - pos); if (Y[i] < -S) { for (let j = i - 1; j >= 0; j--) Y[j] = -Infinity; break; } }
     cfEls.forEach((el, i) => {
-      const d = i - pos;           // d < 0: atrás (acima); d > 0: à frente (abaixo)
-      const y0 = cfY(d);
-      if (d < -30 || y0 < -Hc || y0 > H + 10) { if (el._vis !== 0) { el._vis = 0; el.style.visibility = 'hidden'; } if (el._on) { el._on = false; el.classList.remove('on'); } return; }
-      // Leve destaque: a selecionada sobe um pouco na fila e cresce bem de leve
-      const sel = Math.max(0, 1 - Math.abs(d)), y = y0 - sel * LIFT, sc = 1 + sel * .025;
-      const z = (-Math.max(0, -d) * 34 + Math.max(0, d) * 18) * cfM.f;
-      const dim = d < 0 ? Math.min(.32, -d * .045) : 0;
-      // Ângulo muda ao passar: as de baixo são vistas de cima (topo vindo para você), vão ficando
-      // de frente ao subir, a selecionada fica de frente e, depois do destaque, deitam para trás
-      const ang = d >= 0 ? -3 - 50 * (1 - Math.pow(.62, d)) : -3 + 58 * (1 - Math.pow(.7, -d));
-      // Ao deitar para trás a base viria para perto e a capa ficaria mais larga que as da frente:
-      // empurra para trás o quanto a base avançaria
-      const zz = ang > 0 ? z - Hc * Math.sin(ang * Math.PI / 180) : z;
-      const [jx, jy, jr] = cfM.J[i] || [0, 0, 0], jk = 1 - sel * .6;   // o destaque fica um pouco mais alinhado
-      const tf = `translate3d(${(jx * jk).toFixed(1)}px,${(y + jy * jk).toFixed(1)}px,${zz.toFixed(1)}px) rotateX(${ang.toFixed(2)}deg) rotateZ(${(jr * jk).toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+      const d = i - pos, y = Y[i];
+      if (!(y > -S && y < H + 10)) { if (el._vis !== 0) { el._vis = 0; el.style.visibility = 'hidden'; } if (el._on) { el._on = false; el.classList.remove('on'); } return; }
+      const ang = cfAng(d), sel = Math.max(0, 1 - Math.abs(d));
+      const dim = d < 0 ? Math.min(.38, -d * .05) : 0;
+      const tf = `translate3d(${(cfM.J[i] * (1 - sel)).toFixed(1)}px,${y.toFixed(1)}px,0) rotateX(${ang.toFixed(2)}deg) scale(${(1 + sel * .02).toFixed(4)})`;
       if (el._tf !== tf) { el._tf = tf; el.style.transform = tf; }
       const dm = dim.toFixed(3); if (el._dim !== dm) { el._dim = dm; el.style.setProperty('--dim', dm); }
       if (el._vis !== 1) { el._vis = 1; el.style.visibility = ''; el.style.opacity = ''; }
@@ -2434,7 +2450,7 @@
   });
 
   /* ---------- Gestos do Cover Flow: arrastar na vertical, as capas seguem o dedo ---------- */
-  const CF_STEP = 52;   // px de arrasto por disco
+  const CF_STEP = 44;   // px de arrasto por disco
   let py = null, pTarget = null, pMoved = false, pStart = 0, pHist = [];
   // Pinça com dois dedos: aproxima ou afasta as capas da fila (só nesta sessão)
   const pts = new Map(); let pinch = null;
