@@ -531,6 +531,20 @@
   .st-vt b { font-size: 14px; font-weight: 600; } .st-vt em { font-style: normal; font-size: 12px; color: var(--muted); }
   .st-vv { display: flex; flex-direction: column; align-items: flex-end; flex: 0 0 auto; }
   .st-vv b { font-size: 14px; } .st-vv em { font-style: normal; font-size: 11px; color: #3F7F86; }
+  /* Lançamento e Wikipédia */
+  .d-rel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 8px; }
+  .d-rel:empty { display: none; }
+  .d-anniv { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 9px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    color: #1d1405; background: linear-gradient(135deg, #F3C969, #E39B4A); box-shadow: 0 2px 10px rgba(227,155,74,.35); }
+  .d-reld { font-size: 13px; opacity: .62; }
+  .d-wiki { padding: 26px 20px 0; }
+  .d-wiki h3 { font-size: 17px; font-weight: 700; margin: 0 0 10px; }
+  .d-wiki-t { font-size: 15px; line-height: 1.55; opacity: .86; display: flex; flex-direction: column; gap: 10px; }
+  .d-wiki-t.clamp { max-height: 9.3em; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent); mask-image: linear-gradient(180deg, #000 60%, transparent); }
+  .d-wiki-f { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; }
+  .d-wiki-f a { color: inherit; opacity: .6; }
+  .d-wiki-more { color: inherit; font: inherit; font-weight: 600; padding: 0; }
+  @media (min-width: 1024px) { .d-side .d-wiki { padding: 30px 0 0; } }
   /* Valor e onde comprar */
   .d-val { display: block; padding: 0; text-align: left; color: inherit; font: inherit; }
   .d-val span { opacity: .7; }
@@ -2800,6 +2814,112 @@
     } else it.images = [];
     it.imagesError = false;
   }
+  /* ---------- Lançamento original (aniversários) e resumo da Wikipédia ---------- */
+  const isMbid = x => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x || '');
+  // Álbum no MusicBrainz (release group): traz a data do primeiro lançamento e os links para Wikidata/Wikipédia
+  async function rgOf(it) {
+    if (it.rg && (it.rg.id || Date.now() - (it.rgT || 0) < 30 * 864e5)) return it.rg;
+    let rg = null;
+    if (isMbid(it.id)) try { const r = await mb(`/release/${it.id}?inc=release-groups`); const g = r['release-group']; if (g) rg = { id: g.id, date: g['first-release-date'] || '' }; } catch (e) {}
+    if (!rg) try {
+      const various = /^(various|vários|varios)/i.test(it.artist || '');
+      const q = `releasegroup:"${luc(it.title)}"` + (various ? '' : ` AND artist:"${luc(it.artist)}"`);
+      const j = await mb(`/release-group?query=${encodeURIComponent(q)}&limit=5`);
+      const gs = (j['release-groups'] || []).filter(x => (x.score || 0) >= 85);
+      const g = gs.find(x => x['primary-type'] === 'Album') || gs[0];
+      if (g) rg = { id: g.id, date: g['first-release-date'] || '' };
+    } catch (e) {}
+    it.rg = rg || { id: '', date: '' }; it.rgT = Date.now();
+    save();
+    return it.rg;
+  }
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  function relDateText(it) {
+    const [Y, M, D] = String(it.rg?.date || '').split('-').map(Number);
+    if (!Y || !M) return '';
+    return 'Lançado em ' + (D ? `${D} de ` : '') + `${MESES[M - 1]} de ${Y}`;
+  }
+  // Aniversário: esta semana (até 3 dias de distância), este mês, ou números redondos (5, 10, 15…) neste ano
+  function annivText(it) {
+    const [Y, M, D] = String(it.rg?.date || '').split('-').map(Number);
+    const now = new Date(), y = now.getFullYear(), n = y - (Y || y);
+    if (!Y || n <= 0) return '';
+    if (M && D) {
+      const today = new Date(y, now.getMonth(), now.getDate()), diff = Math.round((new Date(y, M - 1, D) - today) / 864e5);
+      if (diff === 0) return `Faz ${n} anos hoje`;
+      if (Math.abs(diff) <= 3) return `Faz ${n} anos esta semana`;
+    }
+    if (M && M - 1 === now.getMonth()) return `Faz ${n} anos este mês`;
+    if (n % 5 === 0) return (M && (M - 1 < now.getMonth() || (M - 1 === now.getMonth() && D && D < now.getDate())) ? `Completou ${n} anos em ${y}` : `Completa ${n} anos em ${y}`);
+    return '';
+  }
+  function relHTML(it) {
+    const a = annivText(it), r = relDateText(it);
+    return `<div class="d-rel">${a ? `<span class="d-anniv"><svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18h12M5 18v-6a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v6M5 14.5c1.7 1 3.3 1 5 0s3.3-1 5 0M10 11V8M10 5.5c-.8-.7-.8-1.7 0-2.6.8.9.8 1.9 0 2.6z"/></svg>${esc(a)}</span>` : ''}${r ? `<span class="d-reld">${esc(r)}</span>` : ''}</div>`;
+  }
+
+  const WIKI_KEY = 'catalogo-vinis-wiki';
+  let wikiCache = {}; try { wikiCache = JSON.parse(localStorage.getItem(WIKI_KEY) || '{}'); } catch (e) {}
+  const putWiki = (id, v) => { wikiCache[id] = v; try { localStorage.setItem(WIKI_KEY, JSON.stringify(wikiCache)); } catch (e) {} };
+  const normT = x => norm(x).replace(/[^a-z0-9]+/g, ' ').trim();
+  async function wikiExtract(lang, title) {
+    const j = await (await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts|info&inprop=url&explaintext=1&exintro=1&redirects=1&format=json&origin=*&titles=${encodeURIComponent(title)}`)).json();
+    const pg = Object.values(j.query?.pages || {})[0];
+    const t = (pg?.extract || '').trim();
+    return t && !pg.missing ? { t, u: pg.fullurl || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title)}`, l: lang } : null;
+  }
+  // Artigo certo: pelo Wikidata ligado ao álbum no MusicBrainz (português primeiro, depois inglês);
+  // sem isso, busca na Wikipédia e só aceita um artigo de álbum com o mesmo título
+  async function wikiOf(it) {
+    const c = wikiCache[it.id];
+    if (c && (c.t || Date.now() - (c.ts || 0) < 7 * 864e5)) return c;
+    let out = null;
+    try {
+      const rg = await rgOf(it);
+      let titles = {};
+      if (rg.id) {
+        const g = await mb(`/release-group/${rg.id}?inc=url-rels`);
+        let qid = '';
+        (g.relations || []).forEach(r => {
+          const u = r.url?.resource || '';
+          const q = u.match(/wikidata\.org\/wiki\/(Q\d+)/); if (q) qid = q[1];
+          const w = u.match(/^https?:\/\/(pt|en)\.wikipedia\.org\/wiki\/(.+)$/); if (w) titles[w[1]] = decodeURIComponent(w[2]);
+        });
+        if (qid) {
+          const wd = await (await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${qid}&props=sitelinks&sitefilter=ptwiki|enwiki&format=json&origin=*`)).json();
+          const sl = wd.entities?.[qid]?.sitelinks || {};
+          if (sl.ptwiki) titles.pt = sl.ptwiki.title;
+          if (sl.enwiki) titles.en = sl.enwiki.title;
+        }
+      }
+      for (const lang of ['pt', 'en']) {
+        if (out) break;
+        if (titles[lang]) { out = await wikiExtract(lang, titles[lang]); continue; }
+        const j = await (await fetch(`https://${lang}.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(`${it.title} ${/^(various|vários)/i.test(it.artist) ? '' : it.artist}`)}&limit=6`)).json();
+        const want = normT(it.title);
+        const hit = (j.pages || []).find(pg => normT(pg.title).startsWith(want) && /album|álbum|disco|trilha|soundtrack|ep\b/i.test(pg.description || ''));
+        if (hit) out = await wikiExtract(lang, hit.key);
+      }
+    } catch (e) { return null; }   // sem rede: tenta de novo na próxima vez
+    const v = out ? { ...out, ts: Date.now() } : { t: '', ts: Date.now() };
+    putWiki(it.id, v);
+    return v;
+  }
+  function wikiHTML(it) {
+    const w = wikiCache[it.id];
+    if (!w || !w.t) return '';
+    const paras = w.t.split(/\n+/).filter(p => p.trim().length > 30);
+    return `<section class="d-wiki"><h3>Sobre o disco</h3>
+      <div class="d-wiki-t${paras.join(' ').length > 420 ? ' clamp' : ''}">${paras.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+      <div class="d-wiki-f">${paras.join(' ').length > 420 ? '<button class="d-wiki-more" data-wmore>Ler mais</button>' : '<span></span>'}<a href="${esc(w.u)}" target="_blank" rel="noopener">Wikipédia${w.l === 'en' ? ' (em inglês)' : ''}</a></div></section>`;
+  }
+  // Ao abrir um disco: busca o que faltar e atualiza só esses pedaços da tela
+  function loadAbout(it) {
+    const fresh = () => dItem === it && $detail.classList.contains('open');
+    const swap = (sel, html, before) => { const el = $detail.querySelector(sel); if (el) { if (html) el.outerHTML = html; else el.remove(); } else if (html) { const ref = $detail.querySelector(before); ref?.insertAdjacentHTML('beforebegin', html); } };
+    rgOf(it).then(() => { if (fresh()) { const el = $detail.querySelector('.d-rel'); if (el) el.outerHTML = relHTML(it); } }).catch(() => {});
+    if (!wikiCache[it.id]?.t) wikiOf(it).then(() => { if (fresh() && !$detail.querySelector('.d-wiki')) swap('.d-wiki', wikiHTML(it), '.d-tracks-anchor'); }).catch(() => {});
+  }
   /* ---------- Preços: valor estimado (Discogs) e lojas para os desejos ---------- */
   const brl = v => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
   const fx = {};   // cotações para reais, buscadas uma vez por sessão
@@ -3679,6 +3799,7 @@
     renderDetail();
     valNow(dItem);
     if (inWish(dItem)) loadShopPrice(dItem);
+    loadAbout(dItem);
     $detail.classList.add('open');
     $detail.setAttribute('aria-hidden', 'false');
     document.body.classList.add('lock');
@@ -3835,9 +3956,11 @@
         ${meta ? `<div class="m">${esc(meta)}</div>` : ''}
         ${inWish(it) ? '<div class="p">Na sua lista de desejos</div>' : playedText(it) ? `<div class="p">${esc(playedText(it))}</div>` : ''}
         ${valLine(it)}
+        ${relHTML(it)}
       </div>
       ${detailActsHTML(it)}
       ${inWish(it) ? shopsHTML(it) : ''}
+      ${wikiHTML(it)}<i class="d-tracks-anchor" hidden></i>
       ${tracksHTML(it)}
       ${it.dg ? '<p class="credit">Dados e imagens do Discogs</p>' : hasRealImages ? '<p class="credit">Imagens do Cover Art Archive (MusicBrainz)</p>' : ''}
       </div>
@@ -4314,6 +4437,7 @@
     if (e.target.closest('#dMore')) { openMenu(); return; }
     const da = e.target.closest('[data-dact]'); if (da) { if (dItem) detailAction(da.dataset.dact, dItem, da); return; }
     if (e.target.closest('[data-val]')) { if (dItem) editVal(dItem); return; }
+    const wm = e.target.closest('[data-wmore]'); if (wm) { const t = $detail.querySelector('.d-wiki-t'); const open = t.classList.toggle('clamp') === false; wm.textContent = open ? 'Mostrar menos' : 'Ler mais'; return; }
     const th = e.target.closest('.thumb[data-k]');
     if (th) openLightbox(+th.dataset.k);
   });
