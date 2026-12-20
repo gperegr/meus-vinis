@@ -1553,6 +1553,9 @@
   const GEAR_ICON = $('#acctBtn').innerHTML;
   const APP_VERSION = '2026.12';
   const ico = (d, n = 20) => `<svg width="${n}" height="${n}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  // Exibir/ocultar preços (configurações): esconde valores na tela do disco, nos desejos e nas estatísticas
+  const PRICES_KEY = 'catalogo-vinis-precos';
+  let showPrices = localStorage.getItem(PRICES_KEY) !== '0';
   function settingsHTML() {
     const last = +localStorage.getItem(LAST_KEY) || 0;
     const google = !fbConfig()
@@ -1588,6 +1591,7 @@
         <div class="org-tiles c2">
           ${tog('labels', showLabels, 'Informações', 'na grade', ico('<rect x="3" y="3" width="8" height="8" rx="1.6"/><path d="M3 14.5h14M3 17h9"/>'))}
           ${tog('vinyl', onlyVinyl, 'Só vinil', 'na busca', ico('<circle cx="10" cy="10" r="7.2"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/>'))}
+          ${tog('prices', showPrices, 'Preços', 'valor dos discos', ico('<path d="M3.5 10.6V4.4c0-.5.4-.9.9-.9h6.2l6 6c.4.4.4.9 0 1.3l-5 5c-.4.4-.9.4-1.3 0l-6.8-5.2z"/><circle cx="7.4" cy="7.4" r="1.3" fill="currentColor"/>'))}
         </div>
       </div>
       <div class="org-sec"><h4>Dados</h4>
@@ -1626,6 +1630,10 @@
       if (k === 'discogs') { connectDiscogs(); renderSettings(); }
       if (k === 'labels') { setLabels(!showLabels); renderSettings(); }
       if (k === 'vinyl') { onlyVinyl = !onlyVinyl; localStorage.setItem(VINYL_KEY, onlyVinyl ? '1' : '0'); $onlyVinyl.classList.toggle('on', onlyVinyl); renderSettings(); }
+      if (k === 'prices') {
+        showPrices = !showPrices; localStorage.setItem(PRICES_KEY, showPrices ? '1' : '0'); renderSettings();
+        if (dItem && $detail.classList.contains('open')) { refreshValLine(dItem); if (inWish(dItem)) refreshShops(dItem); }
+      }
       if (k === 'export') exportBackup();
       if (k === 'import') document.getElementById('importFile').click();
       if (k === 'cache') clearImageCache();
@@ -3023,7 +3031,7 @@
     } finally { valBusy = false; }
   }
   function valLine(it) {
-    if (inWish(it) || !dgToken()) return '';
+    if (inWish(it) || !dgToken() || !showPrices) return '';
     const v = it.val?.v, why = it.val?.why;
     const src = { man: 'definido por você', other: 'outra edição no Discogs' }[it.val?.s] || 'Discogs';
     const txt = v ? `Vale cerca de ${brl(v)} <span>· ${src}</span>`
@@ -3050,6 +3058,7 @@
   function refreshValLine(it) {
     const el = $detail.querySelector('.d-val'), html = valLine(it);
     if (el) { if (html) el.outerHTML = html; else el.remove(); }
+    else if (html) $detail.querySelector('.d-rel')?.insertAdjacentHTML('beforebegin', html);
   }
 
   // Onde comprar (desejos), direto na tela do disco: Discogs com preço; Amazon Brasil, Amazon EUA e
@@ -3067,6 +3076,7 @@
   const SHOP_TTL = 864e5;   // preço dos desejos: renova uma vez por dia
   function dgShopText(it) {
     if (!dgToken()) return { sub: 'Conecte o Discogs nas configurações', p: '' };
+    if (!showPrices) return { sub: 'discogs.com', p: 'ver na loja' };
     const v = it.val;
     if (!v || Date.now() - (v.t || 0) > SHOP_TTL) return { sub: 'Buscando preço…', p: '<i class="wait-dot"></i>' };
     if (v.why === 'nf') return { sub: 'Edição não encontrada', p: '' };
@@ -4385,7 +4395,7 @@
             <div><b>${wishlist.length}</b><span>desejos</span></div>
           </div>
         </section>
-        ${N ? `<section class="st-card st-value full">${valCardHTML()}</section>` : ''}
+        ${N && showPrices ? `<section class="st-card st-value full">${valCardHTML()}</section>` : ''}
         ${decades.length ? `<section class="st-card">${sec('Por década', dTop ? (dTop[0] >= 2000 ? `anos ${dTop[0]} lideram` : `anos ${String(dTop[0]).slice(2)} lideram`) : '')}<div class="st-cols">${decHTML}</div></section>` : ''}
         ${genres.length ? `<section class="st-card">${sec('Gêneros', g0.length + (g0.length === 1 ? ' estilo' : ' estilos'))}<div class="st-gen">${vinyl}<div class="st-legend">${legend}</div></div></section>` : ''}
         ${artists.length ? `<section class="st-card">${sec('Artistas com mais discos')}<div class="st-arts">${artHTML}</div></section>` : ''}
