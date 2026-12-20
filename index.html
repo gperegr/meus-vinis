@@ -537,8 +537,13 @@
   .d-anniv { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 9px; border-radius: 999px; font-size: 13px; font-weight: 600;
     color: #1d1405; background: linear-gradient(135deg, #F3C969, #E39B4A); box-shadow: 0 2px 10px rgba(227,155,74,.35); }
   .d-reld { font-size: 13px; opacity: .62; }
-  .d-wiki { padding: 26px 20px 0; }
-  .d-wiki h3 { font-size: 17px; font-weight: 700; margin: 0 0 10px; }
+  .d-wiki { padding: 26px 20px 8px; }
+  /* Balão de conversa, com a pontinha no canto de cima */
+  .d-bubble { position: relative; padding: 16px 18px 14px; border-radius: 20px 20px 20px 6px; background: color-mix(in srgb, currentColor 9%, transparent); }
+  .d-bubble::before { content: ''; position: absolute; left: 0; bottom: -9px; width: 18px; height: 10px; background: inherit;
+    clip-path: polygon(0 0, 100% 0, 0 100%); }
+  .d-wiki h3 { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 700; margin: 0 0 8px; color: #F0B65A; }
+  html:not(.dark) .detail.light .d-wiki h3 { color: #B9741F; }
   .d-wiki-t { font-size: 15px; line-height: 1.55; opacity: .86; display: flex; flex-direction: column; gap: 10px; }
   .d-wiki-t.clamp { max-height: 9.3em; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent); mask-image: linear-gradient(180deg, #000 60%, transparent); }
   .d-wiki-f { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; }
@@ -2909,9 +2914,9 @@
     const w = wikiCache[it.id];
     if (!w || !w.t) return '';
     const paras = w.t.split(/\n+/).filter(p => p.trim().length > 30);
-    return `<section class="d-wiki"><h3>Sobre o disco</h3>
+    return `<section class="d-wiki"><div class="d-bubble"><h3><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 14.5h5M8.5 17.5h3M10 2.5a5.5 5.5 0 0 0-3.2 10c.5.4.7.9.7 1.5v.5h5V14c0-.6.2-1.1.7-1.5A5.5 5.5 0 0 0 10 2.5z"/></svg>Você sabia?</h3>
       <div class="d-wiki-t${paras.join(' ').length > 420 ? ' clamp' : ''}">${paras.map(p => `<p>${esc(p)}</p>`).join('')}</div>
-      <div class="d-wiki-f">${paras.join(' ').length > 420 ? '<button class="d-wiki-more" data-wmore>Ler mais</button>' : '<span></span>'}<a href="${esc(w.u)}" target="_blank" rel="noopener">Wikipédia${w.l === 'en' ? ' (em inglês)' : ''}</a></div></section>`;
+      <div class="d-wiki-f">${paras.join(' ').length > 420 ? '<button class="d-wiki-more" data-wmore>Ler mais</button>' : '<span></span>'}<a href="${esc(w.u)}" target="_blank" rel="noopener">Wikipédia${w.l === 'en' ? ' (em inglês)' : ''}</a></div></div></section>`;
   }
   // Ao abrir um disco: busca o que faltar e atualiza só esses pedaços da tela
   function loadAbout(it) {
@@ -3960,8 +3965,8 @@
       </div>
       ${detailActsHTML(it)}
       ${inWish(it) ? shopsHTML(it) : ''}
-      ${wikiHTML(it)}<i class="d-tracks-anchor" hidden></i>
       ${tracksHTML(it)}
+      ${wikiHTML(it)}<i class="d-tracks-anchor" hidden></i>
       ${it.dg ? '<p class="credit">Dados e imagens do Discogs</p>' : hasRealImages ? '<p class="credit">Imagens do Cover Art Archive (MusicBrainz)</p>' : ''}
       </div>
     </div></div>`;
