@@ -747,7 +747,7 @@
   .org-tile.on .dot::after { content: ''; width: 8px; height: 4px; border: solid var(--accent); border-width: 0 0 1.8px 1.8px; transform: translateY(-1px) rotate(-45deg); }
   .set-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; text-align: left;
     background: color-mix(in srgb, var(--text) 6%, transparent); font-size: 15px; font-weight: 500; transition: background .2s, transform .12s; }
-  .set-card + .set-card { margin-top: 8px; }
+  .set-card + .set-card, .set-card + .org-tiles { margin-top: 8px; }
   .set-card:active { background: color-mix(in srgb, var(--text) 12%, transparent); transform: scale(.99); }
   .set-card .tx { flex: 1; min-width: 0; }
   .set-card small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 2px; line-height: 1.35; }
@@ -1632,11 +1632,7 @@
         <div class="org-desc">${lastBackupText()}. Limpar imagens libera espaço; elas voltam quando precisar.</div>
         ${dataRiskNote()}
       </div>
-      <div class="org-sec"><h4>Sobre</h4>
-        <button class="set-card" data-s="tips"><span class="ic">${ico('<circle cx="10" cy="10" r="7.2"/><path d="M10 9v4.5"/><circle cx="10" cy="6.3" r=".6" fill="currentColor"/>', 22)}</span>
-          <span class="tx">Mostrar as dicas de novo<small>A capa que "respira" e o convite para sincronizar</small></span></button>
-      </div>
-      <p class="set-foot">Meus Vinis · versão ${APP_VERSION}<br>Dados do MusicBrainz, Cover Art Archive e Discogs</p>
+      <p class="set-foot">Meus Vinis · versão ${APP_VERSION}<br>Dados do MusicBrainz, Cover Art Archive, Discogs e Wikipédia</p>
       <input type="file" id="importFile" accept="application/json,.json" hidden>`;
   }
   function renderSettings() {
